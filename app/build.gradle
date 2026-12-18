@@ -35,11 +35,11 @@ android {
     ndkVersion = '28.0.13004108'
 
     defaultConfig {
-        applicationId "de.schliweb.makeacopy"
+        applicationId "io.github.orcostolab.escanea"
         minSdk = 29
         targetSdk = 36
         versionCode 41101
-        versionName "4.11.1"
+        versionName "4.11.1-escanea.0"
 
         // Use default AndroidX test runner
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -57,7 +57,8 @@ android {
         buildConfigField "boolean", "FEATURE_FOCUS_QUALITY_INDICATOR", "true"
 
         if (isLight) {
-            applicationIdSuffix ".light"
+            // Escanea: same applicationId for both editions
+            // applicationIdSuffix ".light"
             versionNameSuffix "-light"
         }
     }
@@ -427,7 +428,7 @@ tasks.register("pullEvalReports") {
     description = "Pulls PaddleOCR eval JSON reports from device externalFilesDir('eval') into app/build/eval-reports/"
     group = "verification"
     doLast {
-        def appId = "de.schliweb.makeacopy"
+        def appId = "io.github.orcostolab.escanea"
         def remoteDir = "/sdcard/Android/data/${appId}/files/eval"
         def localDir = layout.buildDirectory.dir("eval-reports").get().asFile
         localDir.mkdirs()

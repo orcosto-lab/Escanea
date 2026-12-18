@@ -1,3 +1,14 @@
+Escanea
+Copyright 2026 orcosto-lab
+
+Escanea is a modified version (derivative work) of MakeACopy
+(https://github.com/egdels/makeacopy), Copyright Christian Kierdorf,
+licensed under the Apache License 2.0. Files changed by Escanea are
+listed in the Git history of https://github.com/orcosto-lab/escanea.
+The original notices of MakeACopy follow unchanged.
+
+----------------------------------------------------------------------
+
 NOTICE
 
 This project is licensed under the Apache License 2.0 (see LICENSE). It also

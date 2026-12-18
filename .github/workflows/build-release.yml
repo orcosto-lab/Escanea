@@ -17,6 +17,7 @@ permissions:
 
 jobs:
   build:
+    if: github.repository == 'egdels/makeacopy' # Escanea: upstream-only
     runs-on: ubuntu-latest
     permissions:
       contents: write # softprops/action-gh-release uploads the release assets
@@ -261,6 +262,7 @@ jobs:
           path: app/src/main/jniLibs/
 
   build-light:
+    if: github.repository == 'egdels/makeacopy' # Escanea: upstream-only
     runs-on: ubuntu-latest
     permissions:
       contents: write # softprops/action-gh-release uploads the release assets

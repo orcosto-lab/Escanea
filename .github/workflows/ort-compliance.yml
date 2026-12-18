@@ -16,6 +16,7 @@ permissions:
 
 jobs:
   ort-analyze-report:
+    if: github.repository == 'egdels/makeacopy' # Escanea: upstream-only
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -56,6 +57,7 @@ jobs:
           path: ort-out/
 
   scancode:
+    if: github.repository == 'egdels/makeacopy' # Escanea: upstream-only
     runs-on: ubuntu-latest
     timeout-minutes: 30
 

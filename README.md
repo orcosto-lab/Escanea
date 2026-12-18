@@ -1,3 +1,9 @@
+> **Escanea** is a fork of [MakeACopy](https://github.com/egdels/makeacopy) by Christian Kierdorf
+> (Apache-2.0). Same privacy model: camera and vibration only, no Internet, no telemetry.
+> It adds on-screen framing guidance, optional auto-capture and extra paper sizes. It is not
+> affiliated with the MakeACopy project; its app ID is `io.github.orcostolab.escanea`.
+> The rest of this README is MakeACopy's own.
+
 # MakeACopy
 
 MakeACopy is an open-source **offline document scanner with OCR** for Android, designed for privacy-friendly and self-hosted document workflows.
