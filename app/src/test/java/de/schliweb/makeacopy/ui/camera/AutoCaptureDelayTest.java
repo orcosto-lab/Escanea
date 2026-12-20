@@ -17,7 +17,7 @@ public class AutoCaptureDelayTest {
 
   @Test
   public void snap_keepsOfferedValues() {
-    for (int c : AutoCaptureDelay.CHOICES_MS) assertEquals(c, AutoCaptureDelay.snap(c));
+    for (int c : AutoCaptureDelay.choicesMs()) assertEquals(c, AutoCaptureDelay.snap(c));
   }
 
   @Test

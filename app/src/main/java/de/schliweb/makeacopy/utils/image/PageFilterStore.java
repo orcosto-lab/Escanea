@@ -13,6 +13,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import de.schliweb.makeacopy.settings.SettingsCatalog;
 import java.util.Collection;
 
 /**
@@ -34,7 +35,7 @@ public final class PageFilterStore {
   }
 
   private static SharedPreferences main(@NonNull Context ctx) {
-    return ctx.getApplicationContext().getSharedPreferences("export_options", Context.MODE_PRIVATE);
+    return ctx.getApplicationContext().getSharedPreferences(SettingsCatalog.PREFS_MAIN, Context.MODE_PRIVATE);
   }
 
   /** The page's own filter, or {@code null} when it follows the export options. */
@@ -91,5 +92,22 @@ public final class PageFilterStore {
       return PageFilter.NONE.withKind(PageFilter.Kind.ENHANCED);
     }
     return PageFilter.NONE;
+  }
+
+  /**
+   * Forgets every page not in {@code keep}, so the store does not grow with each scan. Call it off
+   * the main thread.
+   */
+  public static void retainOnly(@NonNull Context ctx, @NonNull java.util.Set<String> keep) {
+    SharedPreferences s = store(ctx);
+    SharedPreferences.Editor e = s.edit();
+    boolean changed = false;
+    for (String id : s.getAll().keySet()) {
+      if (!keep.contains(id)) {
+        e.remove(id);
+        changed = true;
+      }
+    }
+    if (changed) e.apply();
   }
 }

@@ -62,10 +62,11 @@ import de.schliweb.makeacopy.BuildConfig;
 import de.schliweb.makeacopy.R;
 import de.schliweb.makeacopy.databinding.FragmentCameraBinding;
 import de.schliweb.makeacopy.framing.*;
+import de.schliweb.makeacopy.settings.SettingsCatalog;
 import de.schliweb.makeacopy.ui.crop.CropViewModel;
+import de.schliweb.makeacopy.ui.crop.SizePresetDialog;
 import de.schliweb.makeacopy.ui.export.ExportPrefsHelper;
 import de.schliweb.makeacopy.ui.ocr.OCRViewModel;
-import de.schliweb.makeacopy.ui.crop.SizePresetDialog;
 import de.schliweb.makeacopy.ui.options.OptionsDialogFragment;
 import de.schliweb.makeacopy.utils.image.ImageOps;
 import de.schliweb.makeacopy.utils.image.raster.Nv21;
@@ -3992,7 +3993,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
   private boolean isAutoCaptureEnabled() {
     Context ctx = getContext();
     if (ctx == null) return false;
-    return ctx.getSharedPreferences("export_options", Context.MODE_PRIVATE)
+    return ctx.getSharedPreferences(SettingsCatalog.PREFS_MAIN, Context.MODE_PRIVATE)
         .getBoolean(OptionsDialogFragment.BUNDLE_AUTO_CAPTURE, false);
   }
 
@@ -4007,7 +4008,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
           Context ctx = getContext();
           if (ctx == null) return;
           boolean on = !isAutoCaptureEnabled();
-          ctx.getSharedPreferences("export_options", Context.MODE_PRIVATE)
+          ctx.getSharedPreferences(SettingsCatalog.PREFS_MAIN, Context.MODE_PRIVATE)
               .edit()
               .putBoolean(OptionsDialogFragment.BUNDLE_AUTO_CAPTURE, on)
               .apply();
@@ -4149,7 +4150,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
   private boolean isFramingGuidanceEnabled() {
     Context ctx = getContext();
     if (ctx == null) return false;
-    return ctx.getSharedPreferences("export_options", Context.MODE_PRIVATE)
+    return ctx.getSharedPreferences(SettingsCatalog.PREFS_MAIN, Context.MODE_PRIVATE)
         .getBoolean(OptionsDialogFragment.BUNDLE_FRAMING_GUIDANCE, true);
   }
 

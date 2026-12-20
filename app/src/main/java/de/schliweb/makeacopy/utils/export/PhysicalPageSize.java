@@ -53,7 +53,7 @@ public final class PhysicalPageSize {
   @Nullable
   static double[] decode(@Nullable String v) {
     if (v == null) return null;
-    String[] p = v.split(",");
+    String[] p = v.split(",", -1);
     if (p.length != 2) return null;
     try {
       double[] mm = {Double.parseDouble(p[0]), Double.parseDouble(p[1])};
@@ -86,5 +86,22 @@ public final class PhysicalPageSize {
   public static double[] get(@NonNull Context ctx, @Nullable String pageId) {
     if (pageId == null) return null;
     return decode(store(ctx).getString(pageId, null));
+  }
+
+  /**
+   * Forgets every page not in {@code keep}, so the store does not grow with each scan. Call it off
+   * the main thread.
+   */
+  public static void retainOnly(@NonNull Context ctx, @NonNull java.util.Set<String> keep) {
+    SharedPreferences s = store(ctx);
+    SharedPreferences.Editor e = s.edit();
+    boolean changed = false;
+    for (String id : s.getAll().keySet()) {
+      if (!keep.contains(id)) {
+        e.remove(id);
+        changed = true;
+      }
+    }
+    if (changed) e.apply();
   }
 }

@@ -39,6 +39,8 @@ public final class BookSplitDialog {
   private BookSplitDialog() {}
 
   /**
+   * Shows the full-screen dialog that asks where to cut the spread.
+   *
    * @param cropped the crop result, as stored (before the user rotation)
    * @param userRotationDeg the rotation the user sees (0, 90, 180, 270)
    */

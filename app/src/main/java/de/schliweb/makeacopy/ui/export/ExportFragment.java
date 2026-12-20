@@ -1025,6 +1025,7 @@ public class ExportFragment extends Fragment {
       // First time opening Export in this session: seed with current cropped bitmap if available
       if (initBmp != null) {
         CompletedScan initial = newInMemoryPage(initBmp, currentUserRotation());
+        pruneEscaneaPageStores(context, initial.id());
         rememberPhysicalSize(context, initial);
         // Align the session id used by Review autosave to this export session id
         alignReviewSessionId(initial);
@@ -1235,6 +1236,33 @@ public class ExportFragment extends Fragment {
     cropViewModel.setImageBitmap(null);
     cropViewModel.setOriginalImageBitmap(null);
     cropViewModel.setImageLoaded(false);
+  }
+
+  /**
+   * Escanea: a new document starts; the per-page sizes and filters of pages that are neither in
+   * the library nor this new page are dropped, so those stores stay small.
+   */
+  private static void pruneEscaneaPageStores(Context context, String newPageId) {
+    if (context == null) return;
+    final Context app = context.getApplicationContext();
+    new Thread(
+            () -> {
+              try {
+                java.util.Set<String> keep = new java.util.HashSet<>();
+                if (newPageId != null) keep.add(newPageId);
+                for (CompletedScan s :
+                    de.schliweb.makeacopy.data.CompletedScansRegistry.get(app)
+                        .listAllOrderedByDateDesc()) {
+                  if (s != null && s.id() != null) keep.add(s.id());
+                }
+                de.schliweb.makeacopy.utils.export.PhysicalPageSize.retainOnly(app, keep);
+                de.schliweb.makeacopy.utils.image.PageFilterStore.retainOnly(app, keep);
+              } catch (Throwable t) {
+                Log.w(TAG, "Escanea: pruning page sizes and filters failed", t);
+              }
+            },
+            "escanea-prune")
+        .start();
   }
 
   /**

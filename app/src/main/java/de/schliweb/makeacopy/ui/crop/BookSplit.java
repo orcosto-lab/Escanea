@@ -11,6 +11,7 @@ package de.schliweb.makeacopy.ui.crop;
 
 import android.content.Context;
 import androidx.annotation.NonNull;
+import de.schliweb.makeacopy.settings.SettingsCatalog;
 
 /**
  * Escanea: book mode. A cropped double-page spread is cut at the gutter into a left and a right
@@ -35,7 +36,7 @@ public final class BookSplit {
   private BookSplit() {}
 
   public static boolean isEnabled(@NonNull Context ctx) {
-    return ctx.getSharedPreferences("export_options", Context.MODE_PRIVATE)
+    return ctx.getSharedPreferences(SettingsCatalog.PREFS_MAIN, Context.MODE_PRIVATE)
         .getBoolean(KEY_BOOK_SPLIT, false);
   }
 
@@ -43,12 +44,12 @@ public final class BookSplit {
   public static final String KEY_BOOK_SPLIT_HORIZONTAL = "escanea_book_split_horizontal";
 
   public static boolean isHorizontal(@NonNull Context ctx) {
-    return ctx.getSharedPreferences("export_options", Context.MODE_PRIVATE)
+    return ctx.getSharedPreferences(SettingsCatalog.PREFS_MAIN, Context.MODE_PRIVATE)
         .getBoolean(KEY_BOOK_SPLIT_HORIZONTAL, false);
   }
 
   public static void setHorizontal(@NonNull Context ctx, boolean horizontal) {
-    ctx.getSharedPreferences("export_options", Context.MODE_PRIVATE)
+    ctx.getSharedPreferences(SettingsCatalog.PREFS_MAIN, Context.MODE_PRIVATE)
         .edit()
         .putBoolean(KEY_BOOK_SPLIT_HORIZONTAL, horizontal)
         .apply();
@@ -65,11 +66,12 @@ public final class BookSplit {
     for (int y = 0; y < height; y++) {
       for (int x = 0; x < width; x++) t[x * height + y] = luma[y * width + x];
     }
-    return findGutter(t, height, width);
+    // Transposed: rows become columns, so width and height swap on purpose
+    return findGutter(t, /* width= */ height, /* height= */ width);
   }
 
   public static void setEnabled(@NonNull Context ctx, boolean on) {
-    ctx.getSharedPreferences("export_options", Context.MODE_PRIVATE)
+    ctx.getSharedPreferences(SettingsCatalog.PREFS_MAIN, Context.MODE_PRIVATE)
         .edit()
         .putBoolean(KEY_BOOK_SPLIT, on)
         .apply();

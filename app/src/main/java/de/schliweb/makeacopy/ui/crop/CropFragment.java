@@ -13,23 +13,17 @@ import android.graphics.Bitmap;
 import android.graphics.RectF;
 import android.net.Uri;
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
 import android.widget.ImageView;
-import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavOptions;
 import androidx.navigation.Navigation;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import de.schliweb.makeacopy.R;
 import de.schliweb.makeacopy.databinding.FragmentCropBinding;
 import de.schliweb.makeacopy.ui.camera.CameraViewModel;
@@ -41,7 +35,6 @@ import de.schliweb.makeacopy.utils.image.ImageOps;
 import de.schliweb.makeacopy.utils.infra.FeatureFlags;
 import de.schliweb.makeacopy.utils.infra.LogSafe;
 import de.schliweb.makeacopy.utils.ui.A11yUtils;
-import de.schliweb.makeacopy.utils.ui.DialogUtils;
 import de.schliweb.makeacopy.utils.ui.HapticsUtils;
 import de.schliweb.makeacopy.utils.ui.TransitionUtils;
 import de.schliweb.makeacopy.utils.ui.UIUtils;
@@ -1073,7 +1066,6 @@ public class CropFragment extends Fragment {
             public void onResult(Bitmap[] pages) {
               if (!isAdded() || cropViewModel == null) return;
               acceptCrop(
-                  spread,
                   cornersForSource,
                   acceptedDewarp,
                   pages != null ? () -> importBookHalves(pages, spread) : () -> finishCrop(spread));
@@ -1086,11 +1078,10 @@ public class CropFragment extends Fragment {
           });
       return;
     }
-    acceptCrop(croppedBitmap, cornersForSource, acceptedDewarp, () -> finishCrop(croppedBitmap));
+    acceptCrop(cornersForSource, acceptedDewarp, () -> finishCrop(croppedBitmap));
   }
 
   private void acceptCrop(
-      Bitmap croppedBitmap,
       de.schliweb.makeacopy.utils.geom.Point[] cornersForSource,
       DewarpState acceptedDewarp,
       Runnable deliver) {
@@ -1535,26 +1526,8 @@ public class CropFragment extends Fragment {
   }
 
   /**
-   * Order of {@link CropAspectRatio} values that are shown in the chooser dialog. The order is
-   * deliberate (UX: most likely choices first) and decoupled from the enum's declaration order.
-   */
-  private static final CropAspectRatio[] ASPECT_SPINNER_ORDER =
-      new CropAspectRatio[] {
-        CropAspectRatio.AUTO,
-        CropAspectRatio.ORIGINAL,
-        CropAspectRatio.A4,
-        CropAspectRatio.A5,
-        CropAspectRatio.A3,
-        CropAspectRatio.US_LETTER,
-        CropAspectRatio.LEGAL,
-        CropAspectRatio.CUSTOM,
-      };
-
-  /**
-   * Wires up the aspect-ratio icon button on the crop screen. The button opens an {@link
-   * AlertDialog} with single-choice options (built from {@link #ASPECT_SPINNER_ORDER}); selecting
-   * {@link CropAspectRatio#CUSTOM} chains into the custom-ratio dialog. The currently persisted
-   * choice (via {@link CropPrefsHelper#getLastAspect(android.content.Context)}) is pre-selected.
+   * Wires up the size button on the crop screen. Escanea: it opens {@link SizePresetDialog}, whose
+   * presets set both the crop proportion and the real page size in the PDF.
    */
   private void setupAspectButton() {
     // Escanea: the button opens the size chooser (presets with real size, custom sizes).
@@ -2117,169 +2090,6 @@ public class CropFragment extends Fragment {
     }
     androidx.core.widget.ImageViewCompat.setImageTintList(
         binding.cropSnapToggleButton, android.content.res.ColorStateList.valueOf(tint));
-  }
-
-  private void showAspectChooserDialog() {
-    final CropAspectRatio prev = CropPrefsHelper.getLastAspect(requireContext());
-    final String[] labels = buildAspectLabels();
-    final int checked = indexOfAspect(prev);
-    final int[] selectedIdx = new int[] {checked};
-    AlertDialog dialog =
-        new MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.crop_aspect_label)
-            .setSingleChoiceItems(labels, checked, (d, which) -> selectedIdx[0] = which)
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(
-                android.R.string.ok,
-                (d, w) -> {
-                  int pos = selectedIdx[0];
-                  if (pos < 0 || pos >= ASPECT_SPINNER_ORDER.length) return;
-                  CropAspectRatio chosen = ASPECT_SPINNER_ORDER[pos];
-                  if (chosen == CropAspectRatio.CUSTOM) {
-                    // Always open the custom dialog so values can be edited.
-                    showCustomAspectDialog();
-                    return;
-                  }
-                  if (chosen != prev) {
-                    CropPrefsHelper.setLastAspect(requireContext(), chosen);
-                    android.util.Log.d(TAG, "aspect chooser → " + chosen);
-                  }
-                })
-            .create();
-    dialog.setOnShowListener(
-        d -> DialogUtils.improveAlertDialogButtonContrastForNight(dialog, requireContext()));
-    dialog.show();
-  }
-
-  private String[] buildAspectLabels() {
-    String[] out = new String[ASPECT_SPINNER_ORDER.length];
-    for (int i = 0; i < ASPECT_SPINNER_ORDER.length; i++) {
-      out[i] = labelFor(ASPECT_SPINNER_ORDER[i]);
-    }
-    return out;
-  }
-
-  private String labelFor(CropAspectRatio a) {
-    switch (a) {
-      case AUTO:
-        return getString(R.string.crop_aspect_auto);
-      case ORIGINAL:
-        return getString(R.string.crop_aspect_original);
-      case A3:
-        return getString(R.string.crop_aspect_a3);
-      case A4:
-        return getString(R.string.crop_aspect_a4);
-      case A5:
-        return getString(R.string.crop_aspect_a5);
-      case US_LETTER:
-        return getString(R.string.crop_aspect_letter);
-      case LEGAL:
-        return getString(R.string.crop_aspect_legal);
-      case CUSTOM:
-        double[] wh = CropPrefsHelper.getCustomRatio(requireContext());
-        if (wh != null) {
-          return getString(
-              R.string.crop_aspect_custom_with_ratio,
-              formatRatioComponent(wh[0]),
-              formatRatioComponent(wh[1]));
-        }
-        return getString(R.string.crop_aspect_custom);
-      default:
-        return a.name();
-    }
-  }
-
-  private static String formatRatioComponent(double v) {
-    if (v == Math.rint(v) && !Double.isInfinite(v)) {
-      return Long.toString((long) v);
-    }
-    return String.format(java.util.Locale.US, "%.2f", v);
-  }
-
-  private static int indexOfAspect(CropAspectRatio a) {
-    for (int i = 0; i < ASPECT_SPINNER_ORDER.length; i++) {
-      if (ASPECT_SPINNER_ORDER[i] == a) return i;
-    }
-    return 0; // AUTO
-  }
-
-  /**
-   * Shows the custom (w:h) ratio dialog. If the user confirms with valid values, persists both the
-   * custom values and the {@link CropAspectRatio#CUSTOM} selection; otherwise the previously
-   * persisted aspect remains unchanged.
-   */
-  private void showCustomAspectDialog() {
-    View view =
-        LayoutInflater.from(requireContext())
-            .inflate(R.layout.dialog_crop_aspect_custom, null, false);
-    EditText etW = view.findViewById(R.id.crop_aspect_custom_w);
-    EditText etH = view.findViewById(R.id.crop_aspect_custom_h);
-    TextView err = view.findViewById(R.id.crop_aspect_custom_error);
-
-    double[] existing = CropPrefsHelper.getCustomRatio(requireContext());
-    if (existing != null) {
-      etW.setText(formatRatioComponent(existing[0]));
-      etH.setText(formatRatioComponent(existing[1]));
-    }
-
-    AlertDialog dialog =
-        new MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.crop_aspect_custom_dialog_title)
-            .setView(view)
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(
-                android.R.string.ok,
-                (d, w) -> {
-                  double[] parsed = parseCustom(etW, etH);
-                  if (parsed == null
-                      || !CropPrefsHelper.setCustomRatio(requireContext(), parsed[0], parsed[1])) {
-                    return;
-                  }
-                  CropPrefsHelper.setLastAspect(requireContext(), CropAspectRatio.CUSTOM);
-                })
-            .create();
-
-    TextWatcher watcher =
-        new TextWatcher() {
-          @Override
-          public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
-          @Override
-          public void onTextChanged(CharSequence s, int start, int before, int count) {}
-
-          @Override
-          public void afterTextChanged(Editable s) {
-            double[] parsed = parseCustom(etW, etH);
-            boolean ok = parsed != null && CropPrefsHelper.isValidCustom(parsed[0], parsed[1]);
-            err.setVisibility(ok ? View.GONE : View.VISIBLE);
-            android.widget.Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            if (positive != null) positive.setEnabled(ok);
-          }
-        };
-    etW.addTextChangedListener(watcher);
-    etH.addTextChangedListener(watcher);
-
-    dialog.setOnShowListener(
-        d -> {
-          // Improve button contrast in night mode (analog to other dialogs).
-          DialogUtils.improveAlertDialogButtonContrastForNight(dialog, requireContext());
-          // Trigger initial validation pass once the OK button exists.
-          watcher.afterTextChanged(etW.getText());
-        });
-    dialog.show();
-  }
-
-  private static double[] parseCustom(EditText etW, EditText etH) {
-    try {
-      String sw = etW.getText() == null ? "" : etW.getText().toString().trim().replace(',', '.');
-      String sh = etH.getText() == null ? "" : etH.getText().toString().trim().replace(',', '.');
-      if (sw.isEmpty() || sh.isEmpty()) return null;
-      double w = Double.parseDouble(sw);
-      double h = Double.parseDouble(sh);
-      return new double[] {w, h};
-    } catch (NumberFormatException e) {
-      return null;
-    }
   }
 
   private void setRotationButtonsEnabled(boolean enabled) {

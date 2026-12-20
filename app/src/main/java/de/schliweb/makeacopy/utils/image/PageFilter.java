@@ -98,7 +98,7 @@ public record PageFilter(
   @Nullable
   public static PageFilter decode(@Nullable String s) {
     if (s == null || s.isEmpty()) return null;
-    String[] p = s.split(";");
+    String[] p = s.split(";", -1);
     if (p.length != 5) return null;
     try {
       return new PageFilter(

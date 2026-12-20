@@ -168,8 +168,8 @@ public record SizePreset(
   public static List<SizePreset> decodeCustom(@Nullable String text) {
     List<SizePreset> out = new ArrayList<>();
     if (text == null || text.isEmpty()) return out;
-    for (String line : text.split("\n")) {
-      String[] parts = line.split("\t");
+    for (String line : text.split("\n", -1)) {
+      String[] parts = line.split("\t", -1);
       if (parts.length != 3) continue;
       SizePreset p = custom(parts[0], parseMm(parts[1]), parseMm(parts[2]));
       if (p == null) continue;

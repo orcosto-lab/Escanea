@@ -13,6 +13,7 @@ import android.content.Context;
 import androidx.annotation.Nullable;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import de.schliweb.makeacopy.R;
+import de.schliweb.makeacopy.settings.SettingsCatalog;
 
 /** Escanea: the configurable countdown of the auto-capture (0 to 3 s in half seconds). */
 public final class AutoCaptureDelay {
@@ -21,17 +22,22 @@ public final class AutoCaptureDelay {
   public static final String KEY = "escanea_auto_capture_delay_ms";
 
   /** Offered countdowns in milliseconds. */
-  public static final int[] CHOICES_MS = {0, 500, 1000, 1500, 2000, 2500, 3000};
+  private static final int[] CHOICES_MS = {0, 500, 1000, 1500, 2000, 2500, 3000};
 
   public static final int DEFAULT_MS = 2000;
 
   private AutoCaptureDelay() {}
 
+  /** The countdowns offered, in milliseconds (a copy). */
+  public static int[] choicesMs() {
+    return CHOICES_MS.clone();
+  }
+
   /** The stored countdown, snapped to one of {@link #CHOICES_MS}. */
   public static int get(@Nullable Context ctx) {
     if (ctx == null) return DEFAULT_MS;
     int v =
-        ctx.getSharedPreferences("export_options", Context.MODE_PRIVATE).getInt(KEY, DEFAULT_MS);
+        ctx.getSharedPreferences(SettingsCatalog.PREFS_MAIN, Context.MODE_PRIVATE).getInt(KEY, DEFAULT_MS);
     return snap(v);
   }
 
@@ -77,7 +83,7 @@ public final class AutoCaptureDelay {
             labels,
             checked,
             (d, which) -> {
-              ctx.getSharedPreferences("export_options", Context.MODE_PRIVATE)
+              ctx.getSharedPreferences(SettingsCatalog.PREFS_MAIN, Context.MODE_PRIVATE)
                   .edit()
                   .putInt(KEY, CHOICES_MS[which])
                   .apply();
