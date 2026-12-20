@@ -99,6 +99,11 @@ jobs:
           done
           ls -l out
 
+      - name: Show the APK's permissions
+        run: |
+          AAPT2=$(ls -d ${ANDROID_HOME}/build-tools/*/aapt2 | sort -V | tail -1)
+          for f in out/*.apk; do echo "$f"; "$AAPT2" dump permissions "$f"; done
+
       - name: Upload APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

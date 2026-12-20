@@ -1,8 +1,24 @@
 > **Escanea** is a fork of [MakeACopy](https://github.com/egdels/makeacopy) by Christian Kierdorf
-> (Apache-2.0). Same privacy model: camera and vibration only, no Internet, no telemetry.
-> It adds on-screen framing guidance, optional auto-capture and extra paper sizes. It is not
-> affiliated with the MakeACopy project; its app ID is `io.github.orcostolab.escanea`.
-> The rest of this README is MakeACopy's own.
+> (Apache-2.0); all the original scanning, cropping, OCR and export work is his. Escanea's changes
+> are by orcosto-lab. Same privacy model: camera and vibration only, no Internet, no telemetry.
+> Escanea is not an official version of MakeACopy and is not endorsed by its author; its app ID
+> is `io.github.orcostolab.escanea`.
+>
+> What Escanea 1.0 adds on top of MakeACopy 4.11.1:
+>
+> - OCR off by default, with a "No OCR" choice in the language picker
+> - Several photos from the gallery at once, one page each
+> - On-screen framing guidance and optional auto-capture with a 0 to 3 s countdown
+> - Paper sizes (ID card, passport, A4, A5, A3, Letter, Legal, custom in mm) that also set the
+>   real page size in the PDF
+> - Book double pages: split a spread into two pages, vertically or horizontally, each with its
+>   own crop
+> - Per-page filters (Original, Enhanced, Gray, B/W, Vivid) with brightness, contrast, sharpness,
+>   auto levels and "Apply to all"
+> - A new icon and an "About Escanea" page
+>
+> Builds run on GitHub Actions (`.github/workflows/escanea.yml`). The rest of this README is
+> MakeACopy's own.
 
 # MakeACopy
 
