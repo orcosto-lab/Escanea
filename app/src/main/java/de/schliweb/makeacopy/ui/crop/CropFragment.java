@@ -1059,6 +1059,41 @@ public class CropFragment extends Fragment {
       Bitmap croppedBitmap,
       de.schliweb.makeacopy.utils.geom.Point[] cornersForSource,
       DewarpState acceptedDewarp) {
+    // Escanea: book mode asks where to cut first (not a half again, not a re-edit from Export).
+    // Cancelling leaves the crop screen exactly as it was.
+    if (isBookSpreadCrop()) {
+      Integer ur = cropViewModel.getUserRotationDegrees().getValue();
+      final Bitmap spread = croppedBitmap;
+      BookSplitDialog.show(
+          requireContext(),
+          spread,
+          ur == null ? 0 : ur,
+          new BookSplitDialog.Callback() {
+            @Override
+            public void onResult(Bitmap[] pages) {
+              if (!isAdded() || cropViewModel == null) return;
+              acceptCrop(
+                  spread,
+                  cornersForSource,
+                  acceptedDewarp,
+                  pages != null ? () -> importBookHalves(pages, spread) : () -> finishCrop(spread));
+            }
+
+            @Override
+            public void onCancel() {
+              // Nothing to undo: the selection is still on screen
+            }
+          });
+      return;
+    }
+    acceptCrop(croppedBitmap, cornersForSource, acceptedDewarp, () -> finishCrop(croppedBitmap));
+  }
+
+  private void acceptCrop(
+      Bitmap croppedBitmap,
+      de.schliweb.makeacopy.utils.geom.Point[] cornersForSource,
+      DewarpState acceptedDewarp,
+      Runnable deliver) {
     final String LP = CROP_LOG;
     // Post-warp safety net: trim residual non-paper border (dark background remnants left
     // when the crop trapezoid was slightly looser than the actual paper edges). This protects
@@ -1111,25 +1146,7 @@ public class CropFragment extends Fragment {
     } catch (Throwable t) {
       android.util.Log.w(TAG, LP + "performCrop: persisting accepted corners failed: " + t);
     }
-    // Escanea: book mode splits the spread first (not a half again, not a re-edit from Export)
-    if (isBookSpreadCrop()) {
-      Integer ur = cropViewModel.getUserRotationDegrees().getValue();
-      final Bitmap spread = croppedBitmap;
-      BookSplitDialog.show(
-          requireContext(),
-          spread,
-          ur == null ? 0 : ur,
-          pages -> {
-            if (!isAdded() || cropViewModel == null) return;
-            if (pages != null) {
-              importBookHalves(pages, spread);
-            } else {
-              finishCrop(spread);
-            }
-          });
-      return;
-    }
-    finishCrop(croppedBitmap);
+    deliver.run();
   }
 
   /** Escanea: the image being cropped is one half of a split book spread. */

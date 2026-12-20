@@ -35,6 +35,9 @@ public final class BookSplitDialog {
   /** Result: {@code {left, right}}, or {@code null} to keep the spread as one page. */
   public interface Callback {
     void onResult(@Nullable Bitmap[] pages);
+
+    /** Back, Cancel or a tap outside: nothing was decided. */
+    default void onCancel() {}
   }
 
   private BookSplitDialog() {}
@@ -71,7 +74,8 @@ public final class BookSplitDialog {
             .setTitle(R.string.book_split_title)
             .setMessage(R.string.book_split_hint)
             .setView(box)
-            .setCancelable(false)
+            .setCancelable(true)
+            .setNeutralButton(android.R.string.cancel, (d, w) -> d.cancel())
             .setPositiveButton(
                 R.string.book_split_do,
                 (d, w) -> {
@@ -91,6 +95,12 @@ public final class BookSplitDialog {
                   cb.onResult(null);
                 })
             .create();
+    dialog.setCanceledOnTouchOutside(true);
+    dialog.setOnCancelListener(
+        d -> {
+          recycleIfCopy(shown, cropped);
+          cb.onCancel();
+        });
     dialog.setOnShowListener(
         d -> DialogUtils.improveAlertDialogButtonContrastForNight(dialog, ctx));
     dialog.show();
