@@ -591,6 +591,23 @@ public class OptionsDialogFragment extends DialogFragment {
     cbSkipCropping.setOnCheckedChangeListener((b, checked) -> dependencies.run());
     setupGroups(view, savedInstanceState);
 
+    // Escanea: auto-capture countdown row
+    View delayRow = view.findViewById(R.id.row_auto_capture_delay);
+    TextView delayValue = view.findViewById(R.id.text_auto_capture_delay_value);
+    if (delayRow != null && delayValue != null) {
+      delayValue.setText(
+          de.schliweb.makeacopy.ui.camera.AutoCaptureDelay.label(
+              ctx, de.schliweb.makeacopy.ui.camera.AutoCaptureDelay.get(ctx)));
+      delayRow.setOnClickListener(
+          v ->
+              de.schliweb.makeacopy.ui.camera.AutoCaptureDelay.showPicker(
+                  ctx,
+                  () ->
+                      delayValue.setText(
+                          de.schliweb.makeacopy.ui.camera.AutoCaptureDelay.label(
+                              ctx, de.schliweb.makeacopy.ui.camera.AutoCaptureDelay.get(ctx)))));
+    }
+
     // App language row: shows the current choice and opens the picker
     View languageRow = view.findViewById(R.id.row_app_language);
     TextView languageValue = view.findViewById(R.id.text_app_language_value);

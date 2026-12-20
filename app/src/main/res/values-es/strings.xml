@@ -562,4 +562,7 @@
     <string name="auto_capture_off">Autodisparo desactivado</string>
     <string name="auto_capture_cancelled">Autodisparo cancelado para esta hoja</string>
     <string name="auto_capture_countdown">Disparo en %1$d… (toca para cancelar)</string>
+    <string name="auto_capture_delay_label">Cuenta atrás del autodisparo</string>
+    <string name="auto_capture_delay_value">%1$d s</string>
+    <string name="auto_capture_delay_set">Cuenta atrás del autodisparo: %1$s</string>
 </resources>

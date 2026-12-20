@@ -3979,9 +3979,6 @@ public class CameraFragment extends Fragment implements SensorEventListener {
 
   // --- Escanea: optional auto-capture (off by default) ---------------------------------------
 
-  /** Countdown between READY and the automatic shot. */
-  private static final long AUTO_CAPTURE_COUNTDOWN_MS = 1500L;
-
   /** One shot per document: re-armed when no document is seen or the screen is opened again. */
   private boolean autoCaptureArmed = true;
 
@@ -4017,6 +4014,21 @@ public class CameraFragment extends Fragment implements SensorEventListener {
               ctx, on ? R.string.auto_capture_on : R.string.auto_capture_off, Toast.LENGTH_SHORT);
           // The analyzer must run for the auto-capture even with the guidance switched off
           if (imageAnalysis != null) setupOrUpdateImageAnalysis(getViewFinderRotation());
+        });
+    // Long press: choose the countdown
+    binding.buttonAutoCapture.setOnLongClickListener(
+        v -> {
+          AutoCaptureDelay.showPicker(
+              requireContext(),
+              () ->
+                  UIUtils.showToast(
+                      requireContext(),
+                      getString(
+                          R.string.auto_capture_delay_set,
+                          AutoCaptureDelay.label(
+                              requireContext(), AutoCaptureDelay.get(requireContext()))),
+                      Toast.LENGTH_SHORT));
+          return true;
         });
     binding.textFramingGuidance.setOnClickListener(
         v -> {
@@ -4062,7 +4074,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
       return;
     }
     if (autoCaptureCountdownStart == 0L) autoCaptureCountdownStart = now;
-    long remaining = AUTO_CAPTURE_COUNTDOWN_MS - (now - autoCaptureCountdownStart);
+    long remaining = AutoCaptureDelay.get(getContext()) - (now - autoCaptureCountdownStart);
     if (remaining <= 0L) {
       autoCaptureArmed = false;
       cancelAutoCaptureCountdown();

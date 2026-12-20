@@ -563,4 +563,7 @@
     <string name="auto_capture_off">Auto-capture off</string>
     <string name="auto_capture_cancelled">Auto-capture cancelled for this page</string>
     <string name="auto_capture_countdown">Taking the picture in %1$d… (tap to cancel)</string>
+    <string name="auto_capture_delay_label">Auto-capture countdown</string>
+    <string name="auto_capture_delay_value">%1$d s</string>
+    <string name="auto_capture_delay_set">Auto-capture countdown: %1$s</string>
 </resources>

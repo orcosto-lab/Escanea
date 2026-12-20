@@ -93,6 +93,8 @@ public final class SettingsCatalog {
           bool("low_light_prompt_enabled", true, Group.CAMERA),
           bool("escanea_framing_guidance", true, Group.CAMERA), // Escanea
           bool("escanea_auto_capture", false, Group.CAMERA), // Escanea
+          new Setting(
+              PREFS_MAIN, "escanea_auto_capture_delay_ms", Type.INT, 2000, Group.CAMERA), // Escanea
           // OCR
           str("ocr_language", null, Group.OCR), // language group, e.g. "latin"; null = system
           bool("ocr_auto_rotate_apply_export", false, Group.OCR),
