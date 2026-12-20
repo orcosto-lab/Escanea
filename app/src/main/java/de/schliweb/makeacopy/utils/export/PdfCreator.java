@@ -209,12 +209,14 @@ public class PdfCreator {
         pageFormat,
         cleanupMode,
         multiColumn,
+        null,
         null);
   }
 
   /**
    * Escanea: like the overload above, with the page's real paper size {@code {short, long}} in
-   * millimetres ({@code null}: the page follows {@code pageFormat}).
+   * millimetres ({@code null}: the page follows {@code pageFormat}) and its own filter ({@code
+   * null}: the export options).
    */
   public static Uri createSearchablePdf(
       Context context,
@@ -228,7 +230,8 @@ public class PdfCreator {
       PageFormat pageFormat,
       DocumentCleanupMode cleanupMode,
       boolean multiColumn,
-      double[] physicalSizeMm) {
+      double[] physicalSizeMm,
+      de.schliweb.makeacopy.utils.image.PageFilter filter) {
     if (bitmap == null || outputUri == null) return null;
     // One page; the caller keeps the bitmap.
     PageSource source =
@@ -236,6 +239,11 @@ public class PdfCreator {
           @Override
           public double[] physicalSizeMm(int index) {
             return physicalSizeMm;
+          }
+
+          @Override
+          public de.schliweb.makeacopy.utils.image.PageFilter pageFilter(int index) {
+            return filter;
           }
 
           @Override
@@ -325,7 +333,8 @@ public class PdfCreator {
       boolean toBw,
       int targetDpi,
       PageFormat pageFormat,
-      DocumentCleanupMode cleanupMode) {
+      DocumentCleanupMode cleanupMode,
+      de.schliweb.makeacopy.utils.image.PageFilter adjust) {
     if (original == null) return null;
     if (pageFormat == null) pageFormat = PageFormat.A4;
 
@@ -342,6 +351,13 @@ public class PdfCreator {
       int w = Math.max(1, Math.round(original.getWidth() * scale));
       int h = Math.max(1, Math.round(original.getHeight() * scale));
       base = Bitmap.createScaledBitmap(original, w, h, true);
+    }
+
+    // Escanea: brightness, contrast, levels, vivid colour and sharpening before the cleanup
+    if (adjust != null) {
+      Bitmap adjusted = de.schliweb.makeacopy.utils.image.ImageAdjust.apply(base, adjust);
+      if (adjusted != base && base != original) base.recycle();
+      base = adjusted;
     }
 
     PdfImageOutput output = resolvePdfImageOutput(toGray, toBw);
@@ -697,6 +713,14 @@ public class PdfCreator {
     }
 
     /**
+     * Escanea: the page's own filter, which replaces the export's cleanup and colour for that page,
+     * or {@code null} to follow the export options. Default: {@code null}.
+     */
+    default de.schliweb.makeacopy.utils.image.PageFilter pageFilter(int index) {
+      return null;
+    }
+
+    /**
      * Called exactly once after the page has been consumed (or rendering failed). Default
      * implementation recycles the bitmap.
      */
@@ -1044,11 +1068,21 @@ public class PdfCreator {
       PageOptions options)
       throws Exception {
     final int jpegQuality = options.jpegQuality();
-    final boolean toGray = options.toGray();
-    final boolean toBw = options.toBw();
+    // Escanea: a page with its own filter gets that filter's cleanup and colour
+    de.schliweb.makeacopy.utils.image.PageFilter filter = null;
+    try {
+      filter = source.pageFilter(index);
+    } catch (Throwable t) {
+      Log.w(TAG, "Reading the filter of page " + (index + 1) + " failed", t);
+    }
+    final boolean toGray = filter != null ? filter.toGray() : options.toGray();
+    final boolean toBw = filter != null ? filter.toBw() : options.toBw();
     final int targetDpi = options.targetDpi();
     final PageFormat pageFormat = options.pageFormat();
-    final DocumentCleanupMode cleanupMode = options.cleanupMode();
+    final DocumentCleanupMode cleanupMode =
+        filter != null ? filter.cleanupMode() : options.cleanupMode();
+    final de.schliweb.makeacopy.utils.image.PageFilter adjust =
+        filter != null && filter.hasAdjustments() ? filter : null;
     final boolean skipNullBitmaps = options.skipNullBitmaps();
     PreparedPage page = new PreparedPage();
     if (aborted.get()) return page;
@@ -1059,8 +1093,10 @@ public class PdfCreator {
       page.physicalMm = null;
     }
     int[] stored =
-        storedJpegPassthrough(
-            source, index, jpegQuality, toGray, toBw, targetDpi, pageFormat, cleanupMode);
+        adjust != null
+            ? null
+            : storedJpegPassthrough(
+                source, index, jpegQuality, toGray, toBw, targetDpi, pageFormat, cleanupMode);
     if (stored != null) {
       try {
         page.jpeg = java.nio.file.Files.readAllBytes(source.storedJpeg(index).toPath());
@@ -1089,7 +1125,7 @@ public class PdfCreator {
       page.words = loadWordsSafely(source, index);
       page.srcW = src.getWidth();
       page.srcH = src.getHeight();
-      prepared = processImageForPdf(src, toGray, toBw, targetDpi, pageFormat, cleanupMode);
+      prepared = processImageForPdf(src, toGray, toBw, targetDpi, pageFormat, cleanupMode, adjust);
       if (prepared == null) {
         throw new IOException("Image preparation failed for page " + (index + 1));
       }

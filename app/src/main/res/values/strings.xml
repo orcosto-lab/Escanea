@@ -598,4 +598,19 @@
     <string name="book_split_failed">Could not split the pages; saved as one page.</string>
     <string name="book_split_to_horizontal">⇅ Top / bottom</string>
     <string name="book_split_to_vertical">⇆ Left / right</string>
+    <!-- Escanea: filters and adjustments -->
+    <string name="filter_original">Original</string>
+    <string name="filter_enhanced">Enhanced</string>
+    <string name="filter_gray">Gray</string>
+    <string name="filter_bw">B/W</string>
+    <string name="filter_vivid">Vivid colour</string>
+    <string name="filter_adjust">Adjust</string>
+    <string name="filter_apply_all">Apply to all</string>
+    <string name="filter_applied_all">Filter applied to all %1$d pages</string>
+    <string name="adjust_title">Adjust this page</string>
+    <string name="adjust_brightness">Brightness</string>
+    <string name="adjust_contrast">Contrast</string>
+    <string name="adjust_sharpness">Sharpness</string>
+    <string name="adjust_auto">Automatic levels</string>
+    <string name="adjust_reset">Reset</string>
 </resources>

@@ -42,7 +42,7 @@
             android:layout_marginBottom="8dp"
             android:contentDescription="@string/document_preview"
             app:layout_constraintTop_toBottomOf="@id/workflow_stepper"
-            app:layout_constraintBottom_toTopOf="@+id/pages_container"
+            app:layout_constraintBottom_toTopOf="@+id/filter_bar"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
 
@@ -92,6 +92,90 @@
             app:layout_constraintTop_toTopOf="@id/document_preview"
             app:layout_constraintEnd_toEndOf="@id/document_preview" />
 
+    <!-- Escanea: filter bar for the page shown (filters, adjustments, apply to all pages) -->
+    <HorizontalScrollView
+            android:id="@+id/filter_bar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:scrollbars="none"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:clipToPadding="false"
+            app:layout_constraintTop_toBottomOf="@id/document_preview"
+            app:layout_constraintBottom_toTopOf="@id/pages_container"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent">
+
+        <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+            <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/filter_chips"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:singleLine="true"
+                    app:singleSelection="true"
+                    app:selectionRequired="true">
+
+                <com.google.android.material.chip.Chip
+                        android:id="@+id/filter_original"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/filter_original" />
+
+                <com.google.android.material.chip.Chip
+                        android:id="@+id/filter_enhanced"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/filter_enhanced" />
+
+                <com.google.android.material.chip.Chip
+                        android:id="@+id/filter_gray"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/filter_gray" />
+
+                <com.google.android.material.chip.Chip
+                        android:id="@+id/filter_bw"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/filter_bw" />
+
+                <com.google.android.material.chip.Chip
+                        android:id="@+id/filter_vivid"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/filter_vivid" />
+            </com.google.android.material.chip.ChipGroup>
+
+            <com.google.android.material.chip.Chip
+                    android:id="@+id/filter_adjust"
+                    style="@style/Widget.Material3.Chip.Assist"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/filter_adjust"
+                    app:chipIcon="@drawable/ic_tune"
+                    app:chipIconTint="?attr/colorControlNormal" />
+
+            <com.google.android.material.chip.Chip
+                    android:id="@+id/filter_apply_all"
+                    style="@style/Widget.Material3.Chip.Assist"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/filter_apply_all" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
     <!-- Mehrseiten: Container -->
     <LinearLayout
             android:id="@+id/pages_container"
@@ -101,7 +185,7 @@
             android:paddingTop="4dp"
             android:paddingBottom="4dp"
             android:visibility="gone"
-            app:layout_constraintTop_toBottomOf="@id/document_preview"
+            app:layout_constraintTop_toBottomOf="@id/filter_bar"
             app:layout_constraintBottom_toTopOf="@id/pages_actions_row"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent">

@@ -597,4 +597,19 @@
     <string name="book_split_failed">No se pudieron separar las páginas; se guarda como una sola.</string>
     <string name="book_split_to_horizontal">⇅ Arriba / abajo</string>
     <string name="book_split_to_vertical">⇆ Izq. / der.</string>
+    <!-- Escanea: filtros y ajustes -->
+    <string name="filter_original">Original</string>
+    <string name="filter_enhanced">Mejorado</string>
+    <string name="filter_gray">Gris</string>
+    <string name="filter_bw">B/N</string>
+    <string name="filter_vivid">Color vivo</string>
+    <string name="filter_adjust">Ajustes</string>
+    <string name="filter_apply_all">Aplicar a todas</string>
+    <string name="filter_applied_all">Filtro aplicado a las %1$d páginas</string>
+    <string name="adjust_title">Ajustes de esta página</string>
+    <string name="adjust_brightness">Brillo</string>
+    <string name="adjust_contrast">Contraste</string>
+    <string name="adjust_sharpness">Nitidez</string>
+    <string name="adjust_auto">Niveles automáticos</string>
+    <string name="adjust_reset">Restablecer</string>
 </resources>
