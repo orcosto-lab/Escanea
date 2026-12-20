@@ -15,7 +15,6 @@ import android.graphics.Color;
 import android.graphics.Matrix;
 import android.util.Log;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -60,14 +59,37 @@ public final class BookSplitDialog {
     final Bitmap shown = preview;
     BookSplitView view = new BookSplitView(ctx);
     view.setBitmap(shown);
-    view.setFraction(detectGutter(shown));
+    final int[] analysis = analysisLuma(shown);
+    final boolean startHorizontal = BookSplit.isHorizontal(ctx);
+    view.setHorizontal(startHorizontal);
+    view.setFraction(gutter(analysis, startHorizontal));
     // Leaves room for the title, the hint and the buttons, also on short screens and in landscape
     android.util.DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
-    int h = Math.round(Math.min(dm.heightPixels * 0.42f, dm.widthPixels * 1.1f));
-    FrameLayout box = new FrameLayout(ctx);
-    int pad = Math.round(16 * ctx.getResources().getDisplayMetrics().density);
-    box.setPadding(pad, pad / 2, pad, 0);
-    box.addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h));
+    int h = Math.round(Math.min(dm.heightPixels * 0.38f, dm.widthPixels * 1.1f));
+    android.widget.LinearLayout box = new android.widget.LinearLayout(ctx);
+    box.setOrientation(android.widget.LinearLayout.VERTICAL);
+    int pad = Math.round(16 * dm.density);
+    box.setPadding(pad, 0, pad, 0);
+    // Turns the cut line: left/right or top/bottom; the choice is remembered
+    com.google.android.material.button.MaterialButton turn =
+        new com.google.android.material.button.MaterialButton(
+            ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+    turn.setText(startHorizontal ? R.string.book_split_to_vertical : R.string.book_split_to_horizontal);
+    turn.setOnClickListener(
+        v -> {
+          boolean hz = !view.isHorizontal();
+          view.setHorizontal(hz);
+          view.setFraction(gutter(analysis, hz));
+          BookSplit.setHorizontal(ctx, hz);
+          turn.setText(hz ? R.string.book_split_to_vertical : R.string.book_split_to_horizontal);
+        });
+    box.addView(
+        turn,
+        new android.widget.LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    box.addView(
+        view,
+        new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h));
 
     AlertDialog dialog =
         new MaterialAlertDialogBuilder(ctx)
@@ -81,7 +103,7 @@ public final class BookSplitDialog {
                 (d, w) -> {
                   Bitmap[] pages = null;
                   try {
-                    pages = split(cropped, deg, view.getFraction());
+                    pages = split(cropped, deg, view.getFraction(), view.isHorizontal());
                   } catch (Throwable t) {
                     Log.w(TAG, "split failed", t);
                   }
@@ -106,15 +128,26 @@ public final class BookSplitDialog {
     dialog.show();
   }
 
-  /** Cuts the spread at {@code fraction} of its upright width into upright left and right pages. */
+  /**
+   * Cuts the upright spread at {@code fraction} into two upright pages: left and right, or top and
+   * bottom when {@code horizontal}. The first page is always left or top.
+   */
   @NonNull
-  static Bitmap[] split(@NonNull Bitmap cropped, int deg, double fraction) {
+  static Bitmap[] split(@NonNull Bitmap cropped, int deg, double fraction, boolean horizontal) {
     Bitmap up = upright(cropped, deg);
-    int x = BookSplit.cutColumn(fraction, up.getWidth());
-    Bitmap left = Bitmap.createBitmap(up, 0, 0, x, up.getHeight());
-    Bitmap right = Bitmap.createBitmap(up, x, 0, up.getWidth() - x, up.getHeight());
+    Bitmap first;
+    Bitmap second;
+    if (horizontal) {
+      int y = BookSplit.cutColumn(fraction, up.getHeight());
+      first = Bitmap.createBitmap(up, 0, 0, up.getWidth(), y);
+      second = Bitmap.createBitmap(up, 0, y, up.getWidth(), up.getHeight() - y);
+    } else {
+      int x = BookSplit.cutColumn(fraction, up.getWidth());
+      first = Bitmap.createBitmap(up, 0, 0, x, up.getHeight());
+      second = Bitmap.createBitmap(up, x, 0, up.getWidth() - x, up.getHeight());
+    }
     if (up != cropped) up.recycle();
-    return new Bitmap[] {left, right};
+    return new Bitmap[] {first, second};
   }
 
   /** Folder in the cache for the saved halves; files older than a day are removed. */
@@ -157,7 +190,9 @@ public final class BookSplitDialog {
     return uris;
   }
 
-  private static double detectGutter(Bitmap shown) {
+  /** Small grey copy for the fold search: {@code {w, h, luma...}}, or {@code null}. */
+  @Nullable
+  private static int[] analysisLuma(Bitmap shown) {
     try {
       int w = Math.min(ANALYSIS_WIDTH, shown.getWidth());
       int h = Math.max(1, Math.round(shown.getHeight() * (w / (float) shown.getWidth())));
@@ -165,14 +200,25 @@ public final class BookSplitDialog {
       int[] px = new int[w * h];
       small.getPixels(px, 0, w, 0, 0, w, h);
       if (small != shown) small.recycle();
+      int[] out = new int[2 + px.length];
+      out[0] = w;
+      out[1] = h;
       for (int i = 0; i < px.length; i++) {
         int c = px[i];
-        px[i] = (Color.red(c) * 299 + Color.green(c) * 587 + Color.blue(c) * 114) / 1000;
+        out[2 + i] = (Color.red(c) * 299 + Color.green(c) * 587 + Color.blue(c) * 114) / 1000;
       }
-      return BookSplit.findGutter(px, w, h);
+      return out;
     } catch (Throwable t) {
-      return 0.5;
+      return null;
     }
+  }
+
+  private static double gutter(@Nullable int[] a, boolean horizontal) {
+    if (a == null) return 0.5;
+    int w = a[0];
+    int h = a[1];
+    int[] luma = java.util.Arrays.copyOfRange(a, 2, a.length);
+    return horizontal ? BookSplit.findHorizontalGutter(luma, w, h) : BookSplit.findGutter(luma, w, h);
   }
 
   private static Bitmap upright(Bitmap b, int deg) {

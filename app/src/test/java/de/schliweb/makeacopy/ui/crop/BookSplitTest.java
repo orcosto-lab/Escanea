@@ -66,4 +66,17 @@ public class BookSplitTest {
     assertEquals(64, BookSplit.cutColumn(0.0, 320)); // clamped to 0.2
     assertEquals(1, BookSplit.cutColumn(0.2, 4));
   }
+
+  @Test
+  public void findsHorizontalFold() {
+    int w = 220;
+    int h = 320;
+    int[] px = new int[w * h];
+    for (int y = 0; y < h; y++) {
+      int d = Math.abs(y - 150);
+      int v = d <= 6 ? 230 - 120 * (6 - d) / 6 : 230;
+      for (int x = 0; x < w; x++) px[y * w + x] = v;
+    }
+    assertEquals(150.5 / 320, BookSplit.findHorizontalGutter(px, w, h), 0.01);
+  }
 }

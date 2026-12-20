@@ -39,6 +39,35 @@ public final class BookSplit {
         .getBoolean(KEY_BOOK_SPLIT, false);
   }
 
+  /** Preference in {@code export_options}: cut top/bottom instead of left/right. */
+  public static final String KEY_BOOK_SPLIT_HORIZONTAL = "escanea_book_split_horizontal";
+
+  public static boolean isHorizontal(@NonNull Context ctx) {
+    return ctx.getSharedPreferences("export_options", Context.MODE_PRIVATE)
+        .getBoolean(KEY_BOOK_SPLIT_HORIZONTAL, false);
+  }
+
+  public static void setHorizontal(@NonNull Context ctx, boolean horizontal) {
+    ctx.getSharedPreferences("export_options", Context.MODE_PRIVATE)
+        .edit()
+        .putBoolean(KEY_BOOK_SPLIT_HORIZONTAL, horizontal)
+        .apply();
+  }
+
+  /**
+   * Like {@link #findGutter} for a horizontal cut: the darkest row band near the middle.
+   *
+   * @return the cut position as a fraction of the height
+   */
+  public static double findHorizontalGutter(@NonNull int[] luma, int width, int height) {
+    if (width < 4 || height < 8 || luma.length < width * height) return 0.5;
+    int[] t = new int[width * height];
+    for (int y = 0; y < height; y++) {
+      for (int x = 0; x < width; x++) t[x * height + y] = luma[y * width + x];
+    }
+    return findGutter(t, height, width);
+  }
+
   public static void setEnabled(@NonNull Context ctx, boolean on) {
     ctx.getSharedPreferences("export_options", Context.MODE_PRIVATE)
         .edit()

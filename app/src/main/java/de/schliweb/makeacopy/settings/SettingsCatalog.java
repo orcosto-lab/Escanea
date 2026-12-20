@@ -94,6 +94,7 @@ public final class SettingsCatalog {
           bool("escanea_framing_guidance", true, Group.CAMERA), // Escanea
           bool("escanea_auto_capture", false, Group.CAMERA), // Escanea
           bool("escanea_book_split", false, Group.CAMERA), // Escanea
+          bool("escanea_book_split_horizontal", false, Group.CAMERA), // Escanea
           new Setting(
               PREFS_MAIN, "escanea_auto_capture_delay_ms", Type.INT, 2000, Group.CAMERA), // Escanea
           // OCR

@@ -24,6 +24,7 @@ public class BookSplitView extends View {
 
   private Bitmap bitmap;
   private double fraction = 0.5;
+  private boolean horizontal = false;
   private final RectF dst = new RectF();
   private final Paint bmpPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
   private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -56,6 +57,16 @@ public class BookSplitView extends View {
     return fraction;
   }
 
+  /** Horizontal: the line runs across and cuts top from bottom. */
+  public void setHorizontal(boolean h) {
+    horizontal = h;
+    invalidate();
+  }
+
+  public boolean isHorizontal() {
+    return horizontal;
+  }
+
   @Override
   protected void onDraw(@NonNull Canvas canvas) {
     super.onDraw(canvas);
@@ -70,11 +81,19 @@ public class BookSplitView extends View {
     float top = getPaddingTop() + (vh - h) / 2f;
     dst.set(left, top, left + w, top + h);
     canvas.drawBitmap(bitmap, null, dst, bmpPaint);
-    float x = (float) (dst.left + fraction * dst.width());
-    canvas.drawLine(x, dst.top, x, dst.bottom, shadowPaint);
-    canvas.drawLine(x, dst.top, x, dst.bottom, linePaint);
-    canvas.drawCircle(x, dst.centerY(), 12f * density, shadowPaint);
-    canvas.drawCircle(x, dst.centerY(), 10f * density, handlePaint);
+    if (horizontal) {
+      float y = (float) (dst.top + fraction * dst.height());
+      canvas.drawLine(dst.left, y, dst.right, y, shadowPaint);
+      canvas.drawLine(dst.left, y, dst.right, y, linePaint);
+      canvas.drawCircle(dst.centerX(), y, 12f * density, shadowPaint);
+      canvas.drawCircle(dst.centerX(), y, 10f * density, handlePaint);
+    } else {
+      float x = (float) (dst.left + fraction * dst.width());
+      canvas.drawLine(x, dst.top, x, dst.bottom, shadowPaint);
+      canvas.drawLine(x, dst.top, x, dst.bottom, linePaint);
+      canvas.drawCircle(x, dst.centerY(), 12f * density, shadowPaint);
+      canvas.drawCircle(x, dst.centerY(), 10f * density, handlePaint);
+    }
   }
 
   @SuppressLint("ClickableViewAccessibility")
@@ -85,7 +104,10 @@ public class BookSplitView extends View {
       case MotionEvent.ACTION_DOWN:
       case MotionEvent.ACTION_MOVE:
         if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-        setFraction((e.getX() - dst.left) / dst.width());
+        setFraction(
+            horizontal
+                ? (e.getY() - dst.top) / dst.height()
+                : (e.getX() - dst.left) / dst.width());
         return true;
       case MotionEvent.ACTION_UP:
       case MotionEvent.ACTION_CANCEL:

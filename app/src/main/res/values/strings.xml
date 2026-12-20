@@ -592,8 +592,10 @@
     <string name="book_split_on">Double page on: each spread is saved as two pages</string>
     <string name="book_split_off">Double page off</string>
     <string name="book_split_title">Split the double page</string>
-    <string name="book_split_hint">Drag the line onto the book\'s spine.</string>
+    <string name="book_split_hint">Drag the line to where you want to cut.</string>
     <string name="book_split_do">Split into 2 pages</string>
     <string name="book_split_keep">Keep as one page</string>
     <string name="book_split_failed">Could not split the pages; saved as one page.</string>
+    <string name="book_split_to_horizontal">Cut top / bottom</string>
+    <string name="book_split_to_vertical">Cut left / right</string>
 </resources>
