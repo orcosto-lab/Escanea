@@ -38,6 +38,12 @@ jobs:
         continue-on-error: true
         run: ./gradlew --no-daemon :app:spotlessCheck > spotless.txt 2>&1 || true
 
+      - name: Print reports
+        if: always()
+        run: |
+          find app/build -name 'lint-results-*.txt' -exec cat {} \; || true
+          cat spotless.txt || true
+
       - name: Upload reports
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
