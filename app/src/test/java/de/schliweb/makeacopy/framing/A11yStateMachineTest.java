@@ -51,12 +51,12 @@ public class A11yStateMachineTest {
   public void constants_haveExpectedValues() {
     assertEquals(10, A11yStateMachine.N_WINDOW);
     assertEquals(2, A11yStateMachine.MIN_STABLE_FRAMES_HINT);
-    assertEquals(8, A11yStateMachine.MIN_STABLE_FRAMES_READY);
+    assertEquals(5, A11yStateMachine.MIN_STABLE_FRAMES_READY);
     assertEquals(2, A11yStateMachine.K_DOC_ENTER);
     assertEquals(3, A11yStateMachine.K_READY_EXIT);
     assertEquals(1200L, A11yStateMachine.RATE_LIMIT_MS);
     assertEquals(5000L, A11yStateMachine.OK_REPEAT_MS);
-    assertEquals(0.80f, A11yStateMachine.READY_QGEOM_MIN, 1e-6f);
+    assertEquals(0.55f, A11yStateMachine.READY_QGEOM_MIN, 1e-6f);
     assertEquals(1.0f, A11yStateMachine.TOO_FAR_FOCUS_THRESHOLD_DIOPTERS, 1e-6f);
   }
 

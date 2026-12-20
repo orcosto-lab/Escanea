@@ -143,10 +143,13 @@ public class FramingEngine {
     // Quality: simple inverse of combined deviations (crude, bounded to [0..1])
     float devTilt = Math.max(tiltH, tiltV) / TILT_BAD; // >1 bad
     float devShift = Math.max(Math.abs(dxNorm), Math.abs(dyNorm)) / SHIFT_OK;
+    // Escanea: deviation relative to the tolerated band, like tilt and shift: 0 at the model size,
+    // 1 at SCALE_BACK / SCALE_CLOSER. The old ratio was >= 0.83 even at the ideal size, so the
+    // quality never exceeded ~0.54 and READY (>= 0.80) could not be reached.
     float devScale =
-        (scaleRatio > 1f)
-            ? (scaleRatio / SCALE_BACK)
-            : (SCALE_CLOSER / Math.max(0.0001f, scaleRatio));
+        (scaleRatio >= 1f)
+            ? (scaleRatio - 1f) / (SCALE_BACK - 1f)
+            : (1f - scaleRatio) / (1f - SCALE_CLOSER);
     float dev = Math.max(0f, Math.max(devTilt, Math.max(devShift, devScale)));
     float quality = 1f / (1f + dev); // monotonically decreases with deviation
 

@@ -32,7 +32,7 @@ public class A11yStateMachine {
   public static final int MIN_STABLE_FRAMES_HINT = 2;
 
   /** Minimum stable frames before READY can be entered */
-  public static final int MIN_STABLE_FRAMES_READY = 8;
+  public static final int MIN_STABLE_FRAMES_READY = 5; // Escanea: ~1 s instead of 8 frames
 
   /** Frames of plausible doc required before entering DOC_UNSTABLE */
   public static final int K_DOC_ENTER = 2;
@@ -47,7 +47,8 @@ public class A11yStateMachine {
   public static final long OK_REPEAT_MS = 5000;
 
   /** Minimum quality (from FramingEngine) required for READY */
-  public static final float READY_QGEOM_MIN = 0.80f;
+  // Escanea: with the corrected FramingEngine quality (1 = ideal, 0.5 = at the tolerance limit)
+  public static final float READY_QGEOM_MIN = 0.55f;
 
   // --- States ---
 
