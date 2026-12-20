@@ -230,6 +230,10 @@ public class CameraFragment extends Fragment implements SensorEventListener {
 
   private ActivityResultLauncher<String> requestPermissionLauncher;
   private ActivityResultLauncher<Intent> pickImageLauncher;
+
+  /** Escanea: Android photo picker (no storage permission), several photos at once. */
+  private ActivityResultLauncher<androidx.activity.result.PickVisualMediaRequest>
+      pickPhotosLauncher;
   private OrientationEventListener orientationListener;
   private boolean reinitScheduled = false;
   private boolean streamObserverAttached = false;
@@ -302,7 +306,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
     // If MainActivity received a shared image/PDF (ACTION_SEND / ACTION_VIEW),
     // route it through the existing import pipeline. Posted to the view so that
     // the navigation graph and bindings are fully ready.
-    importInProgress = consumePendingShareIfAny();
+    importInProgress = consumePendingShareIfAny() || consumeImportQueueIfAny();
     if (importInProgress) {
       // Nothing here is ready yet: no "camera ready" text and no torch button behind the import
       binding.textCamera.setVisibility(View.INVISIBLE);
@@ -317,7 +321,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
 
     setupCaptureControls();
     // Pick image button (supports images and PDFs)
-    binding.buttonPickImage.setOnClickListener(v -> launchImportPicker());
+    binding.buttonPickImage.setOnClickListener(v -> showLoadChooser());
     binding.buttonCameraOptions.setOnClickListener(v -> showCameraOptions());
     setupVolumeKeyShutter(root);
     setupLibraryButton();
@@ -364,6 +368,95 @@ public class CameraFragment extends Fragment implements SensorEventListener {
     pickImageLauncher =
         registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), this::onImportPicked);
+    pickPhotosLauncher =
+        registerForActivityResult(
+            new ActivityResultContracts.PickMultipleVisualMedia(), this::onPhotosPicked);
+  }
+
+  /**
+   * Escanea: photos chosen in the system photo picker. The first goes into the scan flow at once;
+   * the others are queued and follow one by one as new pages of the same document.
+   */
+  private void onPhotosPicked(java.util.List<Uri> uris) {
+    if (uris == null || uris.isEmpty() || !isAdded()) return;
+    java.util.ArrayList<Uri> allowed = new java.util.ArrayList<>();
+    for (Uri u : uris) {
+      if (u != null && IncomingUriPolicy.isAllowed(requireContext(), u)) allowed.add(u);
+    }
+    if (allowed.isEmpty()) {
+      UIUtils.showToast(requireContext(), R.string.error_unknown_file_type, Toast.LENGTH_SHORT);
+      return;
+    }
+    if (cameraViewModel == null) return;
+    cameraViewModel.setImportQueue(allowed.subList(1, allowed.size()), allowed.size());
+    if (allowed.size() > 1) {
+      UIUtils.showToast(
+          requireContext(),
+          getString(R.string.photo_import_progress, 1, allowed.size()),
+          Toast.LENGTH_SHORT);
+    }
+    importInProgress = true;
+    handleImageImport(allowed.get(0));
+  }
+
+  /** Escanea: "Load" offers the photo picker (several photos) or the file picker (image/PDF). */
+  private void showLoadChooser() {
+    String[] items = {getString(R.string.load_from_photos), getString(R.string.load_from_files)};
+    androidx.appcompat.app.AlertDialog dlg =
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.btn_pick_image)
+            .setItems(
+                items,
+                (d, which) -> {
+                  if (which == 0) {
+                    launchPhotoPicker();
+                  } else {
+                    launchImportPicker();
+                  }
+                })
+            .setNegativeButton(android.R.string.cancel, null)
+            .create();
+    dlg.show();
+  }
+
+  private void launchPhotoPicker() {
+    try {
+      pickPhotosLauncher.launch(
+          new androidx.activity.result.PickVisualMediaRequest.Builder()
+              .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+              .build());
+    } catch (Throwable t) {
+      Log.w(TAG, "Photo picker unavailable, falling back to the file picker", t);
+      launchImportPicker();
+    }
+  }
+
+  /**
+   * Escanea: continues a multi-photo pick with the next queued photo, if any. Called when a fresh
+   * camera screen opens (Export sends us back here after each page).
+   */
+  private boolean consumeImportQueueIfAny() {
+    if (cameraViewModel == null) return false;
+    Uri next = cameraViewModel.pollImportQueue();
+    if (next == null) return false;
+    UIUtils.showToast(
+        requireContext(),
+        getString(
+            R.string.photo_import_progress,
+            cameraViewModel.importQueuePosition(),
+            cameraViewModel.importQueueTotal()),
+        Toast.LENGTH_SHORT);
+    final View root = binding != null ? binding.getRoot() : null;
+    Runnable action =
+        () -> {
+          if (isAdded()) handleImageImport(next);
+        };
+    if (root != null) {
+      root.post(action);
+    } else {
+      action.run();
+    }
+    return true;
   }
 
   /** Result of the image/PDF picker: remember the folder and route the file into the import. */

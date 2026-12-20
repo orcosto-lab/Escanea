@@ -364,6 +364,8 @@ public class CropFragment extends Fragment {
       if (cameraViewModel != null) {
         cameraViewModel.setImageUri(null);
         cameraViewModel.setImagePath(null);
+        // Escanea: going back from Crop stops a multi-photo import.
+        cameraViewModel.clearImportQueue();
       }
     } catch (Throwable ignored) {
       // Best-effort; failure is non-critical

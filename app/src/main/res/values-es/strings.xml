@@ -531,4 +531,9 @@
     <string name="ocr_group_th">Tailandés</string>
     <string name="ocr_group_el">Griego</string>
     <string name="ocr_group_zh">Chino / japonés / coreano</string>
+
+    <!-- Escanea: load photos with the system photo picker -->
+    <string name="load_from_photos">Fotos (varias a la vez)</string>
+    <string name="load_from_files">Archivos (imagen o PDF)</string>
+    <string name="photo_import_progress">Foto %1$d de %2$d</string>
 </resources>

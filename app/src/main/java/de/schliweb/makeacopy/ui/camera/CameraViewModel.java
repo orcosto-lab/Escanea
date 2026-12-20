@@ -98,6 +98,43 @@ public class CameraViewModel extends BaseViewModel {
     this.pendingShareMime = null;
   }
 
+  // Escanea: photos picked together wait here and go through Crop -> OCR -> Export one by one,
+  // each appended to the open document as a new page.
+  private final java.util.ArrayDeque<Uri> importQueue = new java.util.ArrayDeque<>();
+  private int importQueueTotal = 0;
+
+  /** Escanea: queues the photos that follow the first one of a multi-photo pick. */
+  public void setImportQueue(java.util.List<Uri> rest, int total) {
+    importQueue.clear();
+    if (rest != null) importQueue.addAll(rest);
+    importQueueTotal = importQueue.isEmpty() ? 0 : total;
+  }
+
+  /** Escanea: next queued photo, or null when none is left. */
+  public Uri pollImportQueue() {
+    Uri next = importQueue.poll();
+    if (importQueue.isEmpty() && next == null) importQueueTotal = 0;
+    return next;
+  }
+
+  public boolean hasQueuedImports() {
+    return !importQueue.isEmpty();
+  }
+
+  /** Escanea: 1-based position of the photo that {@link #pollImportQueue()} returned last. */
+  public int importQueuePosition() {
+    return importQueueTotal - importQueue.size();
+  }
+
+  public int importQueueTotal() {
+    return importQueueTotal;
+  }
+
+  public void clearImportQueue() {
+    importQueue.clear();
+    importQueueTotal = 0;
+  }
+
   /**
    * True when the current image was loaded via gallery import or share (ACTION_SEND/ACTION_VIEW),
    * false when it originated from a live camera capture or PDF rendering. Used by the cropping UI

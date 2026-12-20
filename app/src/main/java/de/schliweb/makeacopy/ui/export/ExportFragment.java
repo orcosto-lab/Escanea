@@ -585,6 +585,7 @@ public class ExportFragment extends Fragment {
     setupPagesFilmstrip();
     exportSessionViewModel.getPages().observe(getViewLifecycleOwner(), this::onPagesChanged);
     seedOrAppendCurrentPage(context);
+    continueImportQueueIfAny();
 
     binding.buttonAddPage.setOnClickListener(v -> openCompletedScansPicker());
     binding.buttonClearPages.setOnClickListener(v -> confirmClearPages());
@@ -1210,6 +1211,25 @@ public class ExportFragment extends Fragment {
     cropViewModel.setImageBitmap(null);
     cropViewModel.setOriginalImageBitmap(null);
     cropViewModel.setImageLoaded(false);
+  }
+
+  /**
+   * Escanea: after a page of a multi-photo pick has been added, go on with the next photo as
+   * another page of this document (same path as "Add scan").
+   */
+  private void continueImportQueueIfAny() {
+    if (cameraViewModel == null || !cameraViewModel.hasQueuedImports()) return;
+    Context ctx = getContext();
+    if (ctx == null) return;
+    ExportPrefsHelper.setPendingAddPage(ctx);
+    resetCaptureState();
+    View v = getView();
+    if (v != null) {
+      v.post(
+          () -> {
+            if (isAdded() && getView() != null) navigateToCamera(getView());
+          });
+    }
   }
 
   private static void navigateToCamera(View navView) {
