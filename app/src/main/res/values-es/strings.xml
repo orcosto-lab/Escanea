@@ -592,9 +592,9 @@
     <string name="book_split_off">Doble página desactivada</string>
     <string name="book_split_title">Separar la doble página</string>
     <string name="book_split_hint">Arrastra la línea hasta donde quieras cortar.</string>
-    <string name="book_split_do">Separar en 2 páginas</string>
-    <string name="book_split_keep">Dejar en una página</string>
+    <string name="book_split_do">Separar</string>
+    <string name="book_split_keep">Una página</string>
     <string name="book_split_failed">No se pudieron separar las páginas; se guarda como una sola.</string>
-    <string name="book_split_to_horizontal">Cortar arriba / abajo</string>
-    <string name="book_split_to_vertical">Cortar izquierda / derecha</string>
+    <string name="book_split_to_horizontal">⇅ Arriba / abajo</string>
+    <string name="book_split_to_vertical">⇆ Izq. / der.</string>
 </resources>
