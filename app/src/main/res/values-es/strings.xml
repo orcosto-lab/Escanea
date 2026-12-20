@@ -565,4 +565,25 @@
     <string name="auto_capture_delay_label">Cuenta atrás del autodisparo</string>
     <string name="auto_capture_delay_value">%1$s s</string>
     <string name="auto_capture_delay_set">Cuenta atrás del autodisparo: %1$s</string>
+    <!-- Escanea: tamaños de documento -->
+    <string name="size_dialog_title">Tamaño del documento</string>
+    <string name="size_auto">Automático (detecta la forma)</string>
+    <string name="size_id_card">DNI / tarjeta</string>
+    <string name="size_passport">Pasaporte</string>
+    <string name="size_letter">Carta (US Letter)</string>
+    <string name="size_short_auto">Auto</string>
+    <string name="size_short_original">Orig.</string>
+    <string name="size_short_id_card">DNI</string>
+    <string name="size_short_passport">Pasap.</string>
+    <string name="size_short_letter">Carta</string>
+    <string name="size_new">Nuevo tamaño personalizado…</string>
+    <string name="size_delete">Borrar un tamaño personalizado…</string>
+    <string name="size_delete_title">Borrar tamaño personalizado</string>
+    <string name="size_custom_title">Nuevo tamaño personalizado</string>
+    <string name="size_custom_name">Nombre</string>
+    <string name="size_custom_width">Ancho (mm)</string>
+    <string name="size_custom_height">Alto (mm)</string>
+    <string name="size_custom_invalid">Escribe un nombre y medidas de 10 a 2000 mm (como mucho 1:20).</string>
+    <string name="size_selected">Tamaño: %1$s</string>
+    <string name="size_selected_real">%1$s. El PDF tendrá este tamaño real: imprime al 100 %%.</string>
 </resources>

@@ -65,6 +65,7 @@ import de.schliweb.makeacopy.framing.*;
 import de.schliweb.makeacopy.ui.crop.CropViewModel;
 import de.schliweb.makeacopy.ui.export.ExportPrefsHelper;
 import de.schliweb.makeacopy.ui.ocr.OCRViewModel;
+import de.schliweb.makeacopy.ui.crop.SizePresetDialog;
 import de.schliweb.makeacopy.ui.options.OptionsDialogFragment;
 import de.schliweb.makeacopy.utils.image.ImageOps;
 import de.schliweb.makeacopy.utils.image.raster.Nv21;
@@ -627,6 +628,8 @@ public class CameraFragment extends Fragment implements SensorEventListener {
     if (binding != null && binding.viewFinder.getVisibility() == View.VISIBLE) {
       applyCameraOptionsToLivePreview(analysisPref, exposurePref, manualFocusPref);
     }
+    // Escanea: the dialog may have changed the auto-capture switch or its countdown
+    updateAutoCaptureButton();
   }
 
   private void applyCameraOptionsToLivePreview(
@@ -4018,18 +4021,15 @@ public class CameraFragment extends Fragment implements SensorEventListener {
     // Long press: choose the countdown
     binding.buttonAutoCapture.setOnLongClickListener(
         v -> {
-          AutoCaptureDelay.showPicker(
-              requireContext(),
-              () ->
-                  UIUtils.showToast(
-                      requireContext(),
-                      getString(
-                          R.string.auto_capture_delay_set,
-                          AutoCaptureDelay.label(
-                              requireContext(), AutoCaptureDelay.get(requireContext()))),
-                      Toast.LENGTH_SHORT));
+          showAutoCaptureDelayPicker();
           return true;
         });
+    // Escanea: own button for the countdown, next to the size button
+    binding.buttonAutoCaptureDelay.setOnClickListener(v -> showAutoCaptureDelayPicker());
+    // Escanea: document size (crop proportion and real PDF size)
+    updateSizeButton();
+    binding.buttonCameraSize.setOnClickListener(
+        v -> SizePresetDialog.showPicker(requireContext(), this::updateSizeButton));
     binding.textFramingGuidance.setOnClickListener(
         v -> {
           if (autoCaptureCountdownStart == 0L) return;
@@ -4041,11 +4041,41 @@ public class CameraFragment extends Fragment implements SensorEventListener {
   }
 
   private void updateAutoCaptureButton() {
-    if (binding == null) return;
+    if (binding == null || getContext() == null) return;
     boolean on = isAutoCaptureEnabled();
     binding.buttonAutoCapture.setAlpha(on ? 1f : 0.45f);
     binding.buttonAutoCapture.setContentDescription(
         getString(on ? R.string.auto_capture_on : R.string.auto_capture_off));
+    String delay = AutoCaptureDelay.label(requireContext(), AutoCaptureDelay.get(requireContext()));
+    binding.buttonAutoCaptureDelay.setText(delay);
+    binding.buttonAutoCaptureDelay.setAlpha(on ? 1f : 0.45f);
+    binding.buttonAutoCaptureDelay.setContentDescription(
+        getString(R.string.auto_capture_delay_label) + ": " + delay);
+  }
+
+  /** Escanea: countdown picker, from the countdown button or a long press on AUTO. */
+  private void showAutoCaptureDelayPicker() {
+    AutoCaptureDelay.showPicker(
+        requireContext(),
+        () -> {
+          updateAutoCaptureButton();
+          UIUtils.showToast(
+              requireContext(),
+              getString(
+                  R.string.auto_capture_delay_set,
+                  AutoCaptureDelay.label(requireContext(), AutoCaptureDelay.get(requireContext()))),
+              Toast.LENGTH_SHORT);
+        });
+  }
+
+  /** Escanea: shows the active document size on the size button. */
+  private void updateSizeButton() {
+    if (binding == null || getContext() == null) return;
+    de.schliweb.makeacopy.ui.crop.SizePreset p =
+        de.schliweb.makeacopy.ui.crop.SizePresetStore.getActive(requireContext());
+    binding.buttonCameraSize.setText(SizePresetDialog.shortName(requireContext(), p));
+    binding.buttonCameraSize.setContentDescription(
+        getString(R.string.size_dialog_title) + ": " + SizePresetDialog.name(requireContext(), p));
   }
 
   private void cancelAutoCaptureCountdown() {

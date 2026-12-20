@@ -297,6 +297,49 @@
             app:layout_constraintBottom_toBottomOf="@id/camera_actions_row"
             app:layout_constraintEnd_toStartOf="@id/button_camera_zoom"/>
 
+    <!-- Escanea: document size button (start side of the actions row band) -->
+    <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/button_camera_size"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:minWidth="48dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:drawablePadding="4dp"
+            android:textAllCaps="false"
+            android:textColor="?attr/colorControlNormal"
+            android:textStyle="bold"
+            android:contentDescription="@string/size_dialog_title"
+            app:drawableStartCompat="@drawable/ic_aspect_ratio"
+            app:drawableTint="?attr/colorControlNormal"
+            app:tooltipText="@string/size_dialog_title"
+            app:layout_constraintTop_toTopOf="@id/camera_actions_row"
+            app:layout_constraintBottom_toBottomOf="@id/camera_actions_row"
+            app:layout_constraintStart_toStartOf="parent"/>
+
+    <!-- Escanea: auto-capture countdown button ("2 s"), right of the size button -->
+    <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/button_auto_capture_delay"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:minWidth="48dp"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:drawablePadding="2dp"
+            android:textAllCaps="false"
+            android:textColor="?attr/colorControlNormal"
+            android:textStyle="bold"
+            android:contentDescription="@string/auto_capture_delay_label"
+            app:drawableStartCompat="@drawable/ic_timer_24"
+            app:drawableTint="?attr/colorControlNormal"
+            app:tooltipText="@string/auto_capture_delay_label"
+            app:layout_constraintTop_toTopOf="@id/camera_actions_row"
+            app:layout_constraintBottom_toBottomOf="@id/camera_actions_row"
+            app:layout_constraintStart_toEndOf="@id/button_camera_size"/>
+
     <!-- Live focus-quality (sharpness) indicator: 5 segments, feature-flagged, hidden by default.
          Placed start-aligned in the actions row band, mirroring the zoom button on the end side. -->
     <de.schliweb.makeacopy.ui.camera.FocusQualityIndicatorView
@@ -306,8 +349,7 @@
             android:layout_marginStart="16dp"
             android:visibility="gone"
             android:contentDescription="@string/focus_quality_low"
-            app:layout_constraintTop_toTopOf="@id/camera_actions_row"
-            app:layout_constraintBottom_toBottomOf="@id/camera_actions_row"
+            app:layout_constraintBottom_toTopOf="@id/button_camera_size"
             app:layout_constraintStart_toStartOf="parent"/>
 
     <!-- Scan buttons -->

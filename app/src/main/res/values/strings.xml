@@ -566,4 +566,25 @@
     <string name="auto_capture_delay_label">Auto-capture countdown</string>
     <string name="auto_capture_delay_value">%1$s s</string>
     <string name="auto_capture_delay_set">Auto-capture countdown: %1$s</string>
+    <!-- Escanea: document size presets -->
+    <string name="size_dialog_title">Document size</string>
+    <string name="size_auto">Automatic (detects the shape)</string>
+    <string name="size_id_card">ID card (DNI, bank card)</string>
+    <string name="size_passport">Passport</string>
+    <string name="size_letter">US Letter</string>
+    <string name="size_short_auto">Auto</string>
+    <string name="size_short_original">Orig.</string>
+    <string name="size_short_id_card">ID</string>
+    <string name="size_short_passport">Pass.</string>
+    <string name="size_short_letter">Letter</string>
+    <string name="size_new">New custom size…</string>
+    <string name="size_delete">Delete a custom size…</string>
+    <string name="size_delete_title">Delete custom size</string>
+    <string name="size_custom_title">New custom size</string>
+    <string name="size_custom_name">Name</string>
+    <string name="size_custom_width">Width (mm)</string>
+    <string name="size_custom_height">Height (mm)</string>
+    <string name="size_custom_invalid">Enter a name and sizes from 10 to 2000 mm (at most 1:20).</string>
+    <string name="size_selected">Size: %1$s</string>
+    <string name="size_selected_real">%1$s. The PDF page gets this real size: print at 100 %%.</string>
 </resources>

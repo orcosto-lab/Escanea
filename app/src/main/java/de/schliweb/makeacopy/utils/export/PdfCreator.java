@@ -197,10 +197,47 @@ public class PdfCreator {
       PageFormat pageFormat,
       DocumentCleanupMode cleanupMode,
       boolean multiColumn) {
+    return createSearchablePdf(
+        context,
+        bitmap,
+        words,
+        outputUri,
+        jpegQuality,
+        convertToGrayscale,
+        convertToBlackWhite,
+        targetDpi,
+        pageFormat,
+        cleanupMode,
+        multiColumn,
+        null);
+  }
+
+  /**
+   * Escanea: like the overload above, with the page's real paper size {@code {short, long}} in
+   * millimetres ({@code null}: the page follows {@code pageFormat}).
+   */
+  public static Uri createSearchablePdf(
+      Context context,
+      Bitmap bitmap,
+      List<RecognizedWord> words,
+      Uri outputUri,
+      int jpegQuality,
+      boolean convertToGrayscale,
+      boolean convertToBlackWhite,
+      int targetDpi,
+      PageFormat pageFormat,
+      DocumentCleanupMode cleanupMode,
+      boolean multiColumn,
+      double[] physicalSizeMm) {
     if (bitmap == null || outputUri == null) return null;
     // One page; the caller keeps the bitmap.
     PageSource source =
         new PageSource() {
+          @Override
+          public double[] physicalSizeMm(int index) {
+            return physicalSizeMm;
+          }
+
           @Override
           public int getPageCount() {
             return 1;
@@ -652,6 +689,14 @@ public class PdfCreator {
     }
 
     /**
+     * Escanea: the page's real paper size {@code {short, long}} in millimetres, or {@code null}
+     * when the page follows the export's page format. Default: {@code null}.
+     */
+    default double[] physicalSizeMm(int index) {
+      return null;
+    }
+
+    /**
      * Called exactly once after the page has been consumed (or rendering failed). Default
      * implementation recycles the bitmap.
      */
@@ -852,6 +897,7 @@ public class PdfCreator {
     List<RecognizedWord> words;
     boolean fromStoredJpeg;
     boolean skipped;
+    double[] physicalMm;
 
     void recycle() {
       if (lossless != null && !lossless.isRecycled()) lossless.recycle();
@@ -1006,6 +1052,12 @@ public class PdfCreator {
     final boolean skipNullBitmaps = options.skipNullBitmaps();
     PreparedPage page = new PreparedPage();
     if (aborted.get()) return page;
+    try {
+      double[] mm = source.physicalSizeMm(index);
+      page.physicalMm = PhysicalPageSize.isValid(mm) ? mm : null;
+    } catch (Throwable t) {
+      page.physicalMm = null;
+    }
     int[] stored =
         storedJpegPassthrough(
             source, index, jpegQuality, toGray, toBw, targetDpi, pageFormat, cleanupMode);
@@ -1105,7 +1157,10 @@ public class PdfCreator {
         page.lossless.getPixels(px, 0, w, 0, 0, w, h);
         image = PdfWriter.Image.lossless(px, w, h);
       }
-      float[] size = options.pageFormat().toPageSize(page.imgW, page.imgH);
+      float[] size =
+          page.physicalMm != null
+              ? PhysicalPageSize.pageSizePt(page.physicalMm, page.imgW, page.imgH)
+              : options.pageFormat().toPageSize(page.imgW, page.imgH);
       writer.addPage(size[0], size[1], image, pageContent(size, page, options.multiColumn()));
       return true;
     } catch (Exception e) {

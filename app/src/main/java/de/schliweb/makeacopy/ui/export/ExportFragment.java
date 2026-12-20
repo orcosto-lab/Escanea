@@ -1017,6 +1017,7 @@ public class ExportFragment extends Fragment {
       // First time opening Export in this session: seed with current cropped bitmap if available
       if (initBmp != null) {
         CompletedScan initial = newInMemoryPage(initBmp, currentUserRotation());
+        rememberPhysicalSize(context, initial);
         // Align the session id used by Review autosave to this export session id
         alignReviewSessionId(initial);
         activeSessionPageIndex = 0;
@@ -1033,6 +1034,7 @@ public class ExportFragment extends Fragment {
       // Avoid adding duplicates if the same bitmap reference is already present
       if (initBmp != null && !containsBitmap(currentPages, initBmp)) {
         CompletedScan added = newInMemoryPage(initBmp, currentUserRotation());
+        rememberPhysicalSize(context, added);
         // Keep SessionIds aligned to the last added page (so Review autosave per-page stays
         // consistent)
         alignReviewSessionId(added);
@@ -1043,6 +1045,18 @@ public class ExportFragment extends Fragment {
       // Clear the flag regardless to prevent re-adding on future opens
       ExportPrefsHelper.clearPendingAddPage(context);
     }
+  }
+
+  /**
+   * Escanea: the size preset active now (the one the page was cropped with) gives the page its
+   * real paper size in the PDF.
+   */
+  private static void rememberPhysicalSize(Context context, CompletedScan page) {
+    if (context == null || page == null) return;
+    de.schliweb.makeacopy.utils.export.PhysicalPageSize.put(
+        context,
+        page.id(),
+        de.schliweb.makeacopy.ui.crop.SizePresetStore.activePhysicalMm(context));
   }
 
   private static boolean containsBitmap(List<CompletedScan> pages, Bitmap bitmap) {
@@ -1726,14 +1740,16 @@ public class ExportFragment extends Fragment {
           preset.targetDpi,
           pageFormat,
           cleanupMode,
-          MultiColumnOcrPrefs.isEnabled(appContext));
+          MultiColumnOcrPrefs.isEnabled(appContext),
+          singlePagePhysicalSize(appContext, pgsForPreset));
     }
 
     Log.d(TAG, "performExport: Creating PDF for multipage session (streaming)");
     // Streaming export: pages are loaded lazily one at a time via PageSource so
     // peak memory depends on a single page, not on the document page count.
     final SessionPageSource pageSource =
-        new SessionPageSource(new ArrayList<>(multiPages), ownsOcrState, recognizedWords);
+        new SessionPageSource(
+            appContext, new ArrayList<>(multiPages), ownsOcrState, recognizedWords);
     final int totalPages = pageSource.getPageCount();
     postToUiSafe(
         () -> {
@@ -1756,9 +1772,23 @@ public class ExportFragment extends Fragment {
         MultiColumnOcrPrefs.isEnabled(appContext));
   }
 
+  /**
+   * Escanea: real paper size for a single-page export: the session page's own size, or the active
+   * preset when the session has no page yet.
+   */
+  @androidx.annotation.Nullable
+  private static double[] singlePagePhysicalSize(
+      Context appContext, @androidx.annotation.Nullable List<CompletedScan> pages) {
+    if (pages != null && pages.size() == 1 && pages.get(0) != null) {
+      return de.schliweb.makeacopy.utils.export.PhysicalPageSize.get(appContext, pages.get(0).id());
+    }
+    return de.schliweb.makeacopy.ui.crop.SizePresetStore.activePhysicalMm(appContext);
+  }
+
   /** Hands the session pages to PdfCreator one at a time (streaming multi-page export). */
   private final class SessionPageSource implements PdfCreator.PageSource {
     private final List<CompletedScan> pageSnapshot;
+    private final List<double[]> physicalSizes;
     private final java.util.function.Predicate<CompletedScan> ownsOcrState;
     private final List<RecognizedWord> currentPageWords;
 
@@ -1770,10 +1800,20 @@ public class ExportFragment extends Fragment {
     private final ThreadLocal<Boolean> currentPageOwned = ThreadLocal.withInitial(() -> false);
 
     SessionPageSource(
+        Context appContext,
         List<CompletedScan> pageSnapshot,
         java.util.function.Predicate<CompletedScan> ownsOcrState,
         List<RecognizedWord> currentPageWords) {
       this.pageSnapshot = pageSnapshot;
+      // Escanea: read every page's real size up front; workers call physicalSizeMm concurrently.
+      List<double[]> sizes = new ArrayList<>(pageSnapshot.size());
+      for (CompletedScan s : pageSnapshot) {
+        sizes.add(
+            s == null
+                ? null
+                : de.schliweb.makeacopy.utils.export.PhysicalPageSize.get(appContext, s.id()));
+      }
+      this.physicalSizes = sizes;
       this.ownsOcrState = ownsOcrState;
       this.currentPageWords = currentPageWords;
     }
@@ -1819,6 +1859,11 @@ public class ExportFragment extends Fragment {
         }
       }
       return pageBmp;
+    }
+
+    @Override
+    public double[] physicalSizeMm(int index) {
+      return index >= 0 && index < physicalSizes.size() ? physicalSizes.get(index) : null;
     }
 
     @Override

@@ -169,16 +169,23 @@
 
     <!-- Aspect-Ratio-Button: koexistiert in derselben Zeile wie die Rotations-Icons,
          rechtsbündig. Öffnet beim Klick einen Dialog mit den Aspect-Optionen. -->
-    <ImageButton
+    <!-- Escanea: size button (icon + short preset name), opens the size chooser -->
+    <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/crop_aspect_button"
-            android:layout_width="48dp"
+            android:layout_width="wrap_content"
             android:layout_height="48dp"
+            android:minWidth="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/crop_aspect_label"
-            android:padding="8dp"
-            android:src="@drawable/ic_aspect_ratio"
-            app:tint="?attr/colorControlNormal"
-            app:tooltipText="@string/crop_aspect_label"
+            android:contentDescription="@string/size_dialog_title"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:drawablePadding="4dp"
+            android:textAllCaps="false"
+            android:textColor="?attr/colorControlNormal"
+            android:textStyle="bold"
+            app:drawableStartCompat="@drawable/ic_aspect_ratio"
+            app:drawableTint="?attr/colorControlNormal"
+            app:tooltipText="@string/size_dialog_title"
             app:layout_constraintTop_toTopOf="@id/rotation_button_bar"
             app:layout_constraintBottom_toBottomOf="@id/rotation_button_bar"
             app:layout_constraintEnd_toEndOf="parent"

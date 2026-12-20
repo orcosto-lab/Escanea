@@ -1442,7 +1442,19 @@ public class CropFragment extends Fragment {
    * choice (via {@link CropPrefsHelper#getLastAspect(android.content.Context)}) is pre-selected.
    */
   private void setupAspectButton() {
-    binding.cropAspectButton.setOnClickListener(v -> showAspectChooserDialog());
+    // Escanea: the button opens the size chooser (presets with real size, custom sizes).
+    refreshSizeButton();
+    binding.cropAspectButton.setOnClickListener(
+        v -> SizePresetDialog.showPicker(requireContext(), this::refreshSizeButton));
+  }
+
+  /** Escanea: shows the active size's short name on the size button. */
+  private void refreshSizeButton() {
+    if (binding == null || !isAdded()) return;
+    SizePreset p = SizePresetStore.getActive(requireContext());
+    binding.cropAspectButton.setText(SizePresetDialog.shortName(requireContext(), p));
+    binding.cropAspectButton.setContentDescription(
+        getString(R.string.size_dialog_title) + ": " + SizePresetDialog.name(requireContext(), p));
   }
 
   /**
