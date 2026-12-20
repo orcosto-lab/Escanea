@@ -1022,7 +1022,7 @@ public class ExportFragment extends Fragment {
         alignReviewSessionId(initial);
         activeSessionPageIndex = 0;
         exportSessionViewModel.setInitial(initial);
-        markFreshAndPersist(initial, initBmp);
+        persistFirstAndBookSecondPage(context, initial, initBmp);
       } else {
         exportSessionViewModel.setInitial(null);
         // Session 3: no in-memory state (e.g. fresh process) — try to restore the active
@@ -1040,11 +1040,33 @@ public class ExportFragment extends Fragment {
         alignReviewSessionId(added);
         activeSessionPageIndex = curSize;
         exportSessionViewModel.add(added);
-        markFreshAndPersist(added, initBmp);
+        persistFirstAndBookSecondPage(context, added, initBmp);
       }
       // Clear the flag regardless to prevent re-adding on future opens
       ExportPrefsHelper.clearPendingAddPage(context);
     }
+  }
+
+  /**
+   * Escanea: book mode cut the spread in two; the left page was just added, the right one follows
+   * as the next page of the document.
+   */
+  private void persistFirstAndBookSecondPage(Context context, CompletedScan first, Bitmap bmp) {
+    Bitmap second = cropViewModel.takePendingBookSecondPage();
+    if (second == null || second.isRecycled()) {
+      markFreshAndPersist(first, bmp);
+      return;
+    }
+    try {
+      cropViewModel.setLastFreshPageBitmap(bmp);
+    } catch (Throwable ignore) {
+      // Best-effort; failure is non-critical
+    }
+    persistCompletedScanAsync(first, false, true);
+    CompletedScan page = newInMemoryPage(second, currentUserRotation());
+    rememberPhysicalSize(context, page);
+    exportSessionViewModel.add(page);
+    persistCompletedScanAsync(page, false, false);
   }
 
   /**
@@ -2704,13 +2726,24 @@ public class ExportFragment extends Fragment {
 
   // Insert-Hook implementation: persist a newly added CompletedScan to app storage and registry
   private void persistCompletedScanAsync(CompletedScan s) {
+    persistCompletedScanAsync(s, true, true);
+  }
+
+  /**
+   * @param keepCropSource store the original photo and corners for a later re-edit (not for the
+   *     halves of a split book spread: re-editing would bring back the whole spread)
+   * @param keepOcrState attach the in-memory OCR result (only the page it was made for)
+   */
+  private void persistCompletedScanAsync(
+      CompletedScan s, boolean keepCropSource, boolean keepOcrState) {
     if (s == null || s.id() == null || s.inMemoryBitmap() == null) return;
     final android.content.Context appContext = requireContext().getApplicationContext();
     final String id = s.id();
     // Respect user preference: Skip OCR (export only)
     // OCR in the background: the page comes without OCR as well and is read once it is on disk
     final boolean backgroundOcr = ExportPrefsHelper.isOcrInBackground(requireContext());
-    boolean skipOcrPref = backgroundOcr || ExportPrefsHelper.isSkipOcr(requireContext());
+    boolean skipOcrPref =
+        backgroundOcr || !keepOcrState || ExportPrefsHelper.isSkipOcr(requireContext());
     // Capture current in-memory OCR text/words at call time unless Skip OCR is enabled
     final String ocrTextAtCall = skipOcrPref ? null : getOcrTextFromState();
     final java.util.List<RecognizedWord> ocrWordsAtCall =
@@ -2724,7 +2757,7 @@ public class ExportFragment extends Fragment {
     // Capture the crop source at call time as well: CameraViewModel/CropViewModel only describe
     // THIS page until the next capture. Only a page that went through the crop step has one.
     final android.graphics.PointF[] cornersAtCall =
-        Boolean.TRUE.equals(cropViewModel.isImageCropped().getValue())
+        keepCropSource && Boolean.TRUE.equals(cropViewModel.isImageCropped().getValue())
             ? cropViewModel.getLastAcceptedCornersOriginal().getValue()
             : null;
     final Integer acceptedRotation = cropViewModel.getLastAcceptedUserRotationDeg().getValue();

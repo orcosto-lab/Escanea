@@ -1,0 +1,153 @@
+/*
+ * Copyright 2026 orcosto-lab (Escanea)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ */
+package de.schliweb.makeacopy.ui.crop;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Matrix;
+import android.util.Log;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import de.schliweb.makeacopy.R;
+import de.schliweb.makeacopy.utils.ui.DialogUtils;
+
+/**
+ * Escanea: asks where to cut a cropped book spread and splits it into the left and the right page.
+ */
+public final class BookSplitDialog {
+
+  private static final String TAG = "BookSplitDialog";
+  private static final int PREVIEW_MAX = 1400;
+  private static final int ANALYSIS_WIDTH = 320;
+
+  /** Result: {@code {left, right}}, or {@code null} to keep the spread as one page. */
+  public interface Callback {
+    void onResult(@Nullable Bitmap[] pages);
+  }
+
+  private BookSplitDialog() {}
+
+  /**
+   * @param cropped the crop result, as stored (before the user rotation)
+   * @param userRotationDeg the rotation the user sees (0, 90, 180, 270)
+   */
+  public static void show(
+      @NonNull Context ctx, @NonNull Bitmap cropped, int userRotationDeg, @NonNull Callback cb) {
+    final int deg = ((userRotationDeg % 360) + 360) % 360;
+    Bitmap preview;
+    try {
+      preview = upright(scaledToMax(cropped, PREVIEW_MAX), deg);
+    } catch (Throwable t) {
+      Log.w(TAG, "preview failed", t);
+      cb.onResult(null);
+      return;
+    }
+    final Bitmap shown = preview;
+    BookSplitView view = new BookSplitView(ctx);
+    view.setBitmap(shown);
+    view.setFraction(detectGutter(shown));
+    int h = Math.round(ctx.getResources().getDisplayMetrics().heightPixels * 0.55f);
+    FrameLayout box = new FrameLayout(ctx);
+    int pad = Math.round(16 * ctx.getResources().getDisplayMetrics().density);
+    box.setPadding(pad, pad / 2, pad, 0);
+    box.addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h));
+
+    AlertDialog dialog =
+        new MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.book_split_title)
+            .setMessage(R.string.book_split_hint)
+            .setView(box)
+            .setCancelable(false)
+            .setPositiveButton(
+                R.string.book_split_do,
+                (d, w) -> {
+                  Bitmap[] pages = null;
+                  try {
+                    pages = split(cropped, deg, view.getFraction());
+                  } catch (Throwable t) {
+                    Log.w(TAG, "split failed", t);
+                  }
+                  recycleIfCopy(shown, cropped);
+                  cb.onResult(pages);
+                })
+            .setNegativeButton(
+                R.string.book_split_keep,
+                (d, w) -> {
+                  recycleIfCopy(shown, cropped);
+                  cb.onResult(null);
+                })
+            .create();
+    dialog.setOnShowListener(
+        d -> DialogUtils.improveAlertDialogButtonContrastForNight(dialog, ctx));
+    dialog.show();
+  }
+
+  /** Cuts the spread at {@code fraction} of its upright width; both pages keep the stored turn. */
+  @NonNull
+  static Bitmap[] split(@NonNull Bitmap cropped, int deg, double fraction) {
+    Bitmap up = upright(cropped, deg);
+    int x = BookSplit.cutColumn(fraction, up.getWidth());
+    Bitmap left = Bitmap.createBitmap(up, 0, 0, x, up.getHeight());
+    Bitmap right = Bitmap.createBitmap(up, x, 0, up.getWidth() - x, up.getHeight());
+    Bitmap l = rotate(left, (360 - deg) % 360);
+    Bitmap r = rotate(right, (360 - deg) % 360);
+    if (l != left) left.recycle();
+    if (r != right) right.recycle();
+    if (up != cropped) up.recycle();
+    return new Bitmap[] {l, r};
+  }
+
+  private static double detectGutter(Bitmap shown) {
+    try {
+      int w = Math.min(ANALYSIS_WIDTH, shown.getWidth());
+      int h = Math.max(1, Math.round(shown.getHeight() * (w / (float) shown.getWidth())));
+      Bitmap small = Bitmap.createScaledBitmap(shown, w, h, true);
+      int[] px = new int[w * h];
+      small.getPixels(px, 0, w, 0, 0, w, h);
+      if (small != shown) small.recycle();
+      for (int i = 0; i < px.length; i++) {
+        int c = px[i];
+        px[i] = (Color.red(c) * 299 + Color.green(c) * 587 + Color.blue(c) * 114) / 1000;
+      }
+      return BookSplit.findGutter(px, w, h);
+    } catch (Throwable t) {
+      return 0.5;
+    }
+  }
+
+  private static Bitmap upright(Bitmap b, int deg) {
+    return rotate(b, deg);
+  }
+
+  private static Bitmap rotate(Bitmap b, int deg) {
+    if (deg == 0) return b;
+    Matrix m = new Matrix();
+    m.postRotate(deg);
+    return Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
+  }
+
+  private static Bitmap scaledToMax(Bitmap b, int max) {
+    int longEdge = Math.max(b.getWidth(), b.getHeight());
+    if (longEdge <= max) return b;
+    float s = max / (float) longEdge;
+    return Bitmap.createScaledBitmap(
+        b, Math.max(1, Math.round(b.getWidth() * s)), Math.max(1, Math.round(b.getHeight() * s)),
+        true);
+  }
+
+  private static void recycleIfCopy(Bitmap shown, Bitmap original) {
+    if (shown != original && !shown.isRecycled()) shown.recycle();
+  }
+}

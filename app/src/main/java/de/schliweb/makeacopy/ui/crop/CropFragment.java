@@ -1011,6 +1011,12 @@ public class CropFragment extends Fragment {
       }
     } else {
       Double ratio = CropPrefsHelper.resolveActiveRatio(requireContext());
+      // Escanea: in book mode the preset is the size of one page; the spread holds two of them
+      if (ratio != null
+          && BookSplit.isEnabled(requireContext())
+          && !Boolean.TRUE.equals(cropViewModel.isCameFromExport().getValue())) {
+        ratio = BookSplit.spreadRatio(ratio);
+      }
       if (ratio == null) {
         android.util.Log.d(
             TAG,
@@ -1097,6 +1103,31 @@ public class CropFragment extends Fragment {
     } catch (Throwable t) {
       android.util.Log.w(TAG, LP + "performCrop: persisting accepted corners failed: " + t);
     }
+    // Escanea: book mode splits the spread first (not when re-editing a page from Export)
+    cropViewModel.setPendingBookSecondPage(null);
+    boolean reEdit = Boolean.TRUE.equals(cropViewModel.isCameFromExport().getValue());
+    if (!reEdit && BookSplit.isEnabled(requireContext())) {
+      Integer ur = cropViewModel.getUserRotationDegrees().getValue();
+      final Bitmap spread = croppedBitmap;
+      BookSplitDialog.show(
+          requireContext(),
+          spread,
+          ur == null ? 0 : ur,
+          pages -> {
+            if (cropViewModel == null) return;
+            if (pages != null) {
+              cropViewModel.setPendingBookSecondPage(pages[1]);
+              finishCrop(pages[0]);
+            } else {
+              finishCrop(spread);
+            }
+          });
+      return;
+    }
+    finishCrop(croppedBitmap);
+  }
+
+  private void finishCrop(Bitmap croppedBitmap) {
     // Write cropped bitmap first, then mark as cropped so isImageCropped observer can navigate
     // using the new bitmap
     cropViewModel.setImageBitmap(croppedBitmap);

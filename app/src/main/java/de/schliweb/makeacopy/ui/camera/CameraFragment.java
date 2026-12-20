@@ -628,8 +628,9 @@ public class CameraFragment extends Fragment implements SensorEventListener {
     if (binding != null && binding.viewFinder.getVisibility() == View.VISIBLE) {
       applyCameraOptionsToLivePreview(analysisPref, exposurePref, manualFocusPref);
     }
-    // Escanea: the dialog may have changed the auto-capture switch or its countdown
+    // Escanea: the dialog may have changed the auto-capture switch, its countdown or book mode
     updateAutoCaptureButton();
+    updateBookSplitButton();
   }
 
   private void applyCameraOptionsToLivePreview(
@@ -4026,6 +4027,18 @@ public class CameraFragment extends Fragment implements SensorEventListener {
         });
     // Escanea: own button for the countdown, next to the size button
     binding.buttonAutoCaptureDelay.setOnClickListener(v -> showAutoCaptureDelayPicker());
+    // Escanea: book mode (split a double-page spread into two pages)
+    updateBookSplitButton();
+    binding.buttonBookSplit.setOnClickListener(
+        v -> {
+          Context ctx = getContext();
+          if (ctx == null) return;
+          boolean on = !de.schliweb.makeacopy.ui.crop.BookSplit.isEnabled(ctx);
+          de.schliweb.makeacopy.ui.crop.BookSplit.setEnabled(ctx, on);
+          updateBookSplitButton();
+          UIUtils.showToast(
+              ctx, on ? R.string.book_split_on : R.string.book_split_off, Toast.LENGTH_SHORT);
+        });
     // Escanea: document size (crop proportion and real PDF size)
     updateSizeButton();
     binding.buttonCameraSize.setOnClickListener(
@@ -4066,6 +4079,16 @@ public class CameraFragment extends Fragment implements SensorEventListener {
                   AutoCaptureDelay.label(requireContext(), AutoCaptureDelay.get(requireContext()))),
               Toast.LENGTH_SHORT);
         });
+  }
+
+  /** Escanea: book-mode button, dimmed while off. */
+  private void updateBookSplitButton() {
+    if (binding == null || getContext() == null) return;
+    boolean on = de.schliweb.makeacopy.ui.crop.BookSplit.isEnabled(requireContext());
+    binding.buttonBookSplit.setAlpha(on ? 1f : 0.45f);
+    binding.buttonBookSplit.setSelected(on);
+    binding.buttonBookSplit.setContentDescription(
+        getString(on ? R.string.book_split_on : R.string.book_split_off));
   }
 
   /** Escanea: shows the active document size on the size button. */

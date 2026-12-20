@@ -586,4 +586,12 @@
     <string name="size_custom_invalid">Escribe un nombre y medidas de 10 a 2000 mm (como mucho 1:20).</string>
     <string name="size_selected">Tamaño: %1$s</string>
     <string name="size_selected_real">%1$s. El PDF tendrá este tamaño real: imprime al 100 %%.</string>
+    <!-- Escanea: doble página de libro -->
+    <string name="book_split_option">Doble página de libro (guardar cada página por separado)</string>
+    <string name="book_split_on">Doble página activada: cada pliego se guarda como dos páginas</string>
+    <string name="book_split_off">Doble página desactivada</string>
+    <string name="book_split_title">Separar la doble página</string>
+    <string name="book_split_hint">Arrastra la línea hasta el lomo del libro.</string>
+    <string name="book_split_do">Separar en 2 páginas</string>
+    <string name="book_split_keep">Dejar en una página</string>
 </resources>

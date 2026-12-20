@@ -216,10 +216,12 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center"
-            android:padding="8dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
             android:layout_marginBottom="8dp"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@id/button_auto_capture_delay"
+            app:layout_constraintEnd_toStartOf="@id/button_auto_capture"
+            app:layout_constrainedWidth="true"
             app:layout_constraintBottom_toTopOf="@id/scan_button_container">
 
         <ImageButton
@@ -227,7 +229,6 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
-                android:layout_marginEnd="16dp"
                 android:padding="8dp"
                 android:contentDescription="@string/btn_options"
                 android:src="@drawable/ic_tune"
@@ -243,7 +244,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
-                android:layout_marginEnd="16dp"
+                android:layout_marginStart="8dp"
                 android:padding="8dp"
                 android:contentDescription="@string/open_collections"
                 android:src="@drawable/ic_library"
@@ -369,10 +370,22 @@
                 android:id="@+id/button_flash"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:layout_marginEnd="16dp"
+                android:layout_marginEnd="4dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/toggle_flashlight"
                 android:src="@drawable/ic_flash_off"/>
+
+        <!-- Escanea: book double-page toggle, between the flash and Cargar -->
+        <ImageButton
+                android:id="@+id/button_book_split"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="12dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/book_split_off"
+                android:src="@drawable/ic_book_split_24"
+                app:tint="?attr/colorControlNormal"
+                app:tooltipText="@string/book_split_option"/>
 
         <!-- Pick Image (Left) -->
         <Button

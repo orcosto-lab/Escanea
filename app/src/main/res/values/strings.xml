@@ -587,4 +587,12 @@
     <string name="size_custom_invalid">Enter a name and sizes from 10 to 2000 mm (at most 1:20).</string>
     <string name="size_selected">Size: %1$s</string>
     <string name="size_selected_real">%1$s. The PDF page gets this real size: print at 100 %%.</string>
+    <!-- Escanea: book double page -->
+    <string name="book_split_option">Book double page (save each page separately)</string>
+    <string name="book_split_on">Double page on: each spread is saved as two pages</string>
+    <string name="book_split_off">Double page off</string>
+    <string name="book_split_title">Split the double page</string>
+    <string name="book_split_hint">Drag the line onto the book\'s spine.</string>
+    <string name="book_split_do">Split into 2 pages</string>
+    <string name="book_split_keep">Keep as one page</string>
 </resources>

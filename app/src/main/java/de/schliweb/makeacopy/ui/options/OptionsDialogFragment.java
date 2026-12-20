@@ -540,6 +540,7 @@ public class OptionsDialogFragment extends DialogFragment {
     CheckBox cbManualFocus = view.findViewById(R.id.dialog_checkbox_manual_focus);
     CheckBox cbFocusQuality = view.findViewById(R.id.dialog_checkbox_focus_quality);
     CheckBox cbFramingGuidance = view.findViewById(R.id.dialog_checkbox_framing_guidance);
+    CheckBox cbBookSplit = view.findViewById(R.id.dialog_checkbox_book_split);
     CheckBox cbLowLightPrompt = view.findViewById(R.id.dialog_checkbox_low_light_prompt);
     // Auto‑Capture/Auto‑Torch options removed to keep it simple
 
@@ -565,6 +566,9 @@ public class OptionsDialogFragment extends DialogFragment {
     if (cbLowLightPrompt != null) cbLowLightPrompt.setChecked(lowLightPromptEnabled);
     if (cbFramingGuidance != null) {
       cbFramingGuidance.setChecked(prefs.getBoolean(BUNDLE_FRAMING_GUIDANCE, true));
+    }
+    if (cbBookSplit != null) {
+      cbBookSplit.setChecked(de.schliweb.makeacopy.ui.crop.BookSplit.isEnabled(ctx));
     }
     if (cbFocusQuality != null) {
       // The setting is only offered while the build-time feature flag is enabled.
@@ -664,6 +668,9 @@ public class OptionsDialogFragment extends DialogFragment {
               .putBoolean(BUNDLE_FOCUS_QUALITY_INDICATOR, focusQuality)
               .putBoolean(BUNDLE_LOW_LIGHT_PROMPT, lowLightPrompt)
               .putBoolean(BUNDLE_FRAMING_GUIDANCE, framingGuidance)
+              .putBoolean(
+                  de.schliweb.makeacopy.ui.crop.BookSplit.KEY_BOOK_SPLIT,
+                  cbBookSplit != null && cbBookSplit.isChecked())
               .putBoolean(ScreenProtection.KEY, protectScreen)
               .apply();
           // Takes effect at once, not only after the next start
