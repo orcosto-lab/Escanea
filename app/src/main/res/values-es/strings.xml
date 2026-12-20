@@ -554,4 +554,12 @@
     <string name="guide_tilt_back">Inclina hacia atrás</string>
     <string name="guide_portrait">Gira a vertical</string>
     <string name="guide_landscape">Gira a horizontal</string>
+
+    <!-- Escanea: auto-capture -->
+    <string name="auto_capture_button">AUTO</string>
+    <string name="auto_capture_tooltip">Disparo automático cuando el encuadre esté listo</string>
+    <string name="auto_capture_on">Autodisparo activado</string>
+    <string name="auto_capture_off">Autodisparo desactivado</string>
+    <string name="auto_capture_cancelled">Autodisparo cancelado para esta hoja</string>
+    <string name="auto_capture_countdown">Disparo en %1$d… (toca para cancelar)</string>
 </resources>

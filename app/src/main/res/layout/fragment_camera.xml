@@ -278,6 +278,25 @@
             app:layout_constraintBottom_toBottomOf="@id/camera_actions_row"
             app:layout_constraintEnd_toEndOf="parent"/>
 
+    <!-- Escanea: auto-capture toggle, left of the zoom button -->
+    <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/button_auto_capture"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginEnd="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:minWidth="48dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:text="@string/auto_capture_button"
+            android:textColor="?attr/colorControlNormal"
+            android:textStyle="bold"
+            android:contentDescription="@string/auto_capture_off"
+            app:tooltipText="@string/auto_capture_tooltip"
+            app:layout_constraintTop_toTopOf="@id/camera_actions_row"
+            app:layout_constraintBottom_toBottomOf="@id/camera_actions_row"
+            app:layout_constraintEnd_toStartOf="@id/button_camera_zoom"/>
+
     <!-- Live focus-quality (sharpness) indicator: 5 segments, feature-flagged, hidden by default.
          Placed start-aligned in the actions row band, mirroring the zoom button on the end side. -->
     <de.schliweb.makeacopy.ui.camera.FocusQualityIndicatorView

@@ -558,6 +558,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
     selectedZoomRatio = readPersistedZoomRatio();
     updateZoomButtonLabel(selectedZoomRatio);
     binding.buttonCameraZoom.setOnClickListener(v -> showZoomPicker());
+    setupAutoCaptureButton();
     setupTapToFocus();
   }
 
@@ -3085,7 +3086,8 @@ public class CameraFragment extends Fragment implements SensorEventListener {
     boolean focusQuality = isFocusQualityIndicatorUserEnabled();
     // Escanea: the on-screen framing guidance needs the live corner detection too.
     boolean guidance = isFramingGuidanceEnabled();
-    boolean effectiveAnalysis = analysisEnabled || a11y || focusQuality || guidance;
+    boolean effectiveAnalysis =
+        analysisEnabled || a11y || focusQuality || guidance || isAutoCaptureEnabled();
 
     if (effectiveAnalysis) {
       ensureAnalysisExecutor();
@@ -3290,7 +3292,9 @@ public class CameraFragment extends Fragment implements SensorEventListener {
       // Run analyzer if user enabled visual analysis, A11y mode is active (internal analysis),
       // or the focus-quality indicator is enabled (sharpness measurement only).
       boolean guidanceOn = isFramingGuidanceEnabled();
-      boolean wantCorners = analysisEnabled || isAccessibilityModeEnabled() || guidanceOn;
+      boolean autoOn = isAutoCaptureEnabled();
+      boolean wantCorners =
+          analysisEnabled || isAccessibilityModeEnabled() || guidanceOn || autoOn;
       boolean wantFocusQuality = isFocusQualityIndicatorUserEnabled();
       if ((!wantCorners && !wantFocusQuality) || binding == null || !isAdded()) return;
 
@@ -3349,6 +3353,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
       boolean wantFraming =
           FeatureFlags.isFramingLoggingEnabled()
               || guidanceOn
+              || autoOn
               || (FeatureFlags.isA11yGuidanceEnabled() && isAccessibilityModeEnabled());
       final FramingEval framing =
           wantFraming ? evaluateFraming(bmp, pts, bmpW, bmpH, now) : FramingEval.NONE;
@@ -3359,6 +3364,9 @@ public class CameraFragment extends Fragment implements SensorEventListener {
       smoothOverlayCorners(viewPts);
       // Escanea: on-screen guidance from the same state machine as the accessibility mode
       final VisualGuidance.Display guide = guidanceOn ? computeVisualGuidance() : null;
+      A11yStateMachine smNow = a11yStateMachine;
+      final A11yStateMachine.State autoState =
+          (autoOn && smNow != null) ? smNow.getDebugInfo().state : null;
 
       // Use FramingEngine quality (0..1) instead of det.score() which is always 0.0 for DocQuad
       double rawScore = (framing.result() != null) ? framing.result().quality : 0.0;
@@ -3372,6 +3380,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
             renderCornerOverlay(hasValid);
             renderFramingDevOverlay(framing, bmpW, bmpH);
             renderVisualGuidance(guide);
+            handleAutoCapture(autoState, System.currentTimeMillis());
           });
 
       updateGoodFramingFeedback(rawScore);
@@ -3966,6 +3975,109 @@ public class CameraFragment extends Fragment implements SensorEventListener {
         .edit()
         .putBoolean(OptionsDialogFragment.BUNDLE_LOW_LIGHT_PROMPT, enabled)
         .apply();
+  }
+
+  // --- Escanea: optional auto-capture (off by default) ---------------------------------------
+
+  /** Countdown between READY and the automatic shot. */
+  private static final long AUTO_CAPTURE_COUNTDOWN_MS = 1500L;
+
+  /** One shot per document: re-armed when no document is seen or the screen is opened again. */
+  private boolean autoCaptureArmed = true;
+
+  /** Start of the running countdown, 0 when none runs. */
+  private long autoCaptureCountdownStart = 0L;
+
+  private boolean isAutoCaptureEnabled() {
+    Context ctx = getContext();
+    if (ctx == null) return false;
+    return ctx.getSharedPreferences("export_options", Context.MODE_PRIVATE)
+        .getBoolean(OptionsDialogFragment.BUNDLE_AUTO_CAPTURE, false);
+  }
+
+  /** Sets up the AUTO toggle on the camera screen. */
+  private void setupAutoCaptureButton() {
+    if (binding == null) return;
+    autoCaptureArmed = true;
+    autoCaptureCountdownStart = 0L;
+    updateAutoCaptureButton();
+    binding.buttonAutoCapture.setOnClickListener(
+        v -> {
+          Context ctx = getContext();
+          if (ctx == null) return;
+          boolean on = !isAutoCaptureEnabled();
+          ctx.getSharedPreferences("export_options", Context.MODE_PRIVATE)
+              .edit()
+              .putBoolean(OptionsDialogFragment.BUNDLE_AUTO_CAPTURE, on)
+              .apply();
+          autoCaptureArmed = true;
+          cancelAutoCaptureCountdown();
+          updateAutoCaptureButton();
+          UIUtils.showToast(
+              ctx, on ? R.string.auto_capture_on : R.string.auto_capture_off, Toast.LENGTH_SHORT);
+          // The analyzer must run for the auto-capture even with the guidance switched off
+          if (imageAnalysis != null) setupOrUpdateImageAnalysis(getViewFinderRotation());
+        });
+    binding.textFramingGuidance.setOnClickListener(
+        v -> {
+          if (autoCaptureCountdownStart == 0L) return;
+          autoCaptureArmed = false;
+          cancelAutoCaptureCountdown();
+          UIUtils.showToast(
+              requireContext(), R.string.auto_capture_cancelled, Toast.LENGTH_SHORT);
+        });
+  }
+
+  private void updateAutoCaptureButton() {
+    if (binding == null) return;
+    boolean on = isAutoCaptureEnabled();
+    binding.buttonAutoCapture.setAlpha(on ? 1f : 0.45f);
+    binding.buttonAutoCapture.setContentDescription(
+        getString(on ? R.string.auto_capture_on : R.string.auto_capture_off));
+  }
+
+  private void cancelAutoCaptureCountdown() {
+    if (autoCaptureCountdownStart == 0L) return;
+    autoCaptureCountdownStart = 0L;
+    if (binding != null) binding.textFramingGuidance.setClickable(false);
+    if (binding != null && !isFramingGuidanceEnabled()) {
+      binding.textFramingGuidance.setVisibility(View.GONE);
+    }
+  }
+
+  /** UI thread: runs the countdown while the state machine stays READY, then takes the picture. */
+  private void handleAutoCapture(@Nullable A11yStateMachine.State state, long now) {
+    if (binding == null || state == null || !isAutoCaptureEnabled()) {
+      cancelAutoCaptureCountdown();
+      return;
+    }
+    if (state == A11yStateMachine.State.NO_DOC) autoCaptureArmed = true;
+    boolean canShoot =
+        autoCaptureArmed
+            && state == A11yStateMachine.State.READY
+            && binding.buttonScan.isEnabled()
+            && binding.viewFinder.getVisibility() == View.VISIBLE;
+    if (!canShoot) {
+      cancelAutoCaptureCountdown();
+      return;
+    }
+    if (autoCaptureCountdownStart == 0L) autoCaptureCountdownStart = now;
+    long remaining = AUTO_CAPTURE_COUNTDOWN_MS - (now - autoCaptureCountdownStart);
+    if (remaining <= 0L) {
+      autoCaptureArmed = false;
+      cancelAutoCaptureCountdown();
+      HapticsUtils.vibrateOneShot(getContext(), 40L);
+      captureImage();
+      return;
+    }
+    int seconds = (int) Math.ceil(remaining / 1000.0);
+    android.widget.TextView tv = binding.textFramingGuidance;
+    tv.setText(getString(R.string.auto_capture_countdown, seconds));
+    android.graphics.drawable.Drawable d = tv.getBackground();
+    if (d != null) d.mutate().setTint(android.graphics.Color.argb(230, 46, 125, 50));
+    binding.cornerOverlay.setLineColor(android.graphics.Color.rgb(76, 175, 80));
+    tv.setClickable(true);
+    tv.setVisibility(View.VISIBLE);
   }
 
   /** Escanea: on-screen framing guidance in the normal camera mode (default on). */

@@ -59,6 +59,9 @@ public class OptionsDialogFragment extends DialogFragment {
   /** Escanea: on-screen framing guidance in the normal camera mode. */
   public static final String BUNDLE_FRAMING_GUIDANCE = "escanea_framing_guidance";
 
+  /** Escanea: automatic shot once the framing is ready (toggled on the camera screen). */
+  public static final String BUNDLE_AUTO_CAPTURE = "escanea_auto_capture";
+
   /** Whether the camera may ask to turn on the flashlight in low light. Default: yes. */
   public static final String BUNDLE_LOW_LIGHT_PROMPT = "low_light_prompt_enabled";
 

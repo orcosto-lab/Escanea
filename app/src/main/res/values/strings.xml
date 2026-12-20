@@ -555,4 +555,12 @@
     <string name="guide_tilt_back">Tilt back</string>
     <string name="guide_portrait">Turn to portrait</string>
     <string name="guide_landscape">Turn to landscape</string>
+
+    <!-- Escanea: auto-capture -->
+    <string name="auto_capture_button">AUTO</string>
+    <string name="auto_capture_tooltip">Auto-capture when the framing is ready</string>
+    <string name="auto_capture_on">Auto-capture on</string>
+    <string name="auto_capture_off">Auto-capture off</string>
+    <string name="auto_capture_cancelled">Auto-capture cancelled for this page</string>
+    <string name="auto_capture_countdown">Taking the picture in %1$d… (tap to cancel)</string>
 </resources>
