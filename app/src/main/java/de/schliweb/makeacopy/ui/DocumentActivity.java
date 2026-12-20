@@ -90,16 +90,25 @@ public class DocumentActivity extends AppCompatActivity {
    * HELP.md when there is no translation for that language.
    */
   public static void showHelp(@NonNull Context context) {
+    start(context, localized(context, "HELP", HELP), 0);
+  }
+
+  /** Escanea: the About page (help/ABOUT*.md) with authorship and what Escanea adds. */
+  public static void showAbout(@NonNull Context context) {
+    start(context, localized(context, "ABOUT", "ABOUT.md"), 0);
+  }
+
+  private static String localized(Context context, String base, String fallback) {
     String language = context.getResources().getConfiguration().getLocales().get(0).getLanguage();
-    String localized = "HELP." + language + ".md";
-    String asset = HELP;
+    String localized = base + "." + language + ".md";
+    String asset = fallback;
     try {
       String[] files = context.getAssets().list(DOCS_DIR);
       if (files != null && Arrays.asList(files).contains(localized)) asset = localized;
     } catch (IOException ignore) {
-      // Fall back to the English help
+      // Fall back to the English page
     }
-    start(context, asset, 0);
+    return asset;
   }
 
   private static void start(Context context, String asset, @StringRes int title) {

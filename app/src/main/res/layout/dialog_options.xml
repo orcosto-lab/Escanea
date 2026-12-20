@@ -278,6 +278,19 @@
                 android:text="@string/menu_licenses"
                 android:textAppearance="?attr/textAppearanceBodyLarge" />
 
+            <!-- Escanea: About page with authorship (credit to MakeACopy) and added features -->
+            <TextView
+                android:id="@+id/row_about"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:gravity="center_vertical"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:background="?attr/selectableItemBackground"
+                android:text="@string/menu_about"
+                android:textAppearance="?attr/textAppearanceBodyLarge" />
+
             <!-- Share logs: a row like Help, Privacy policy and Licenses above it -->
             <TextView
                 android:id="@+id/button_share_logs"

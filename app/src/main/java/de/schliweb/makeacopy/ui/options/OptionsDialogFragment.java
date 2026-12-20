@@ -626,6 +626,7 @@ public class OptionsDialogFragment extends DialogFragment {
     }
 
     view.findViewById(R.id.row_help).setOnClickListener(v -> DocumentActivity.showHelp(ctx));
+    view.findViewById(R.id.row_about).setOnClickListener(v -> DocumentActivity.showAbout(ctx));
     view.findViewById(R.id.row_privacy_policy)
         .setOnClickListener(v -> DocumentActivity.showPrivacyPolicy(ctx));
     view.findViewById(R.id.row_licenses)
