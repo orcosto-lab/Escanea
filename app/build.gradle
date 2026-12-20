@@ -568,16 +568,23 @@ if (isLight) {
     }
 }
 
+// Escanea: MakeACopy files keep Christian Kierdorf's header (HEADER); files written for Escanea
+// carry the Escanea one (HEADER_ESCANEA), so they are formatted by a second Java format.
+def escaneaHeaderFiles = fileTree("src/main/java/de/schliweb") { include "**/*.java" }
+        .filter { it.text.contains("Copyright 2026 orcosto-lab (Escanea)") }
+
 spotless {
     java {
-        target("src/main/java/de/schliweb/**/*.java")
-        // Escanea: MakeACopy files keep Christian Kierdorf's header; files written for Escanea
-        // carry the Escanea one (HEADER_ESCANEA).
+        target(fileTree("src/main/java/de/schliweb") { include "**/*.java" }.minus(escaneaHeaderFiles))
         licenseHeaderFile(rootProject.file("HEADER"))
-                .onlyIfContentMatches('^(?![\\s\\S]*Copyright 2026 orcosto-lab \\(Escanea\\))')
+        googleJavaFormat("1.17.0")
+        removeUnusedImports()
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+    format("javaEscanea", com.diffplug.gradle.spotless.JavaExtension) {
+        target(escaneaHeaderFiles)
         licenseHeaderFile(rootProject.file("HEADER_ESCANEA"))
-                .named("escanea-header")
-                .onlyIfContentMatches('Copyright 2026 orcosto-lab \\(Escanea\\)')
         googleJavaFormat("1.17.0")
         removeUnusedImports()
         trimTrailingWhitespace()
