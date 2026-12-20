@@ -62,6 +62,28 @@ public class OCRUtils {
 
   /** Display name of a PaddleOCR language group, e.g. "Latin script (Paddle)". */
   public static String codeToDisplayName(android.content.Context context, String code) {
+    // Escanea: localized names; falls back to the PaddleOCR model name.
+    if (context != null && code != null) {
+      Integer res =
+          switch (code) {
+            case "latin" -> de.schliweb.makeacopy.R.string.ocr_group_latin;
+            case "eslav" -> de.schliweb.makeacopy.R.string.ocr_group_eslav;
+            case "cyrillic" -> de.schliweb.makeacopy.R.string.ocr_group_cyrillic;
+            case "arabic" -> de.schliweb.makeacopy.R.string.ocr_group_arabic;
+            case "devanagari" -> de.schliweb.makeacopy.R.string.ocr_group_devanagari;
+            case "th" -> de.schliweb.makeacopy.R.string.ocr_group_th;
+            case "el" -> de.schliweb.makeacopy.R.string.ocr_group_el;
+            case "zh" -> de.schliweb.makeacopy.R.string.ocr_group_zh;
+            default -> null;
+          };
+      if (res != null) {
+        try {
+          return context.getString(res);
+        } catch (Throwable ignore) {
+          // Best-effort; fall back to the model name
+        }
+      }
+    }
     return codeToBaseDisplayName(code);
   }
 

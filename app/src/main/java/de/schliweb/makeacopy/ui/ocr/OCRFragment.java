@@ -94,6 +94,18 @@ public class OCRFragment extends Fragment {
   private volatile Future<?> runningOcr = null;
   private final AtomicBoolean ocrCancelled = new AtomicBoolean(false);
 
+  /** Escanea: true while an OCR job is queued or running on {@link #ocrExecutor}. */
+  private final AtomicBoolean ocrJobActive = new AtomicBoolean(false);
+
+  /** Escanea: a language was picked while a cancelled job was still finishing. */
+  private final AtomicBoolean ocrStartPending = new AtomicBoolean(false);
+
+  /**
+   * Escanea: "No OCR" is selected. Every new scan starts with OCR off; it only runs once the user
+   * picks a language in the selector. Returning with results (e.g. from Review) keeps them.
+   */
+  private volatile boolean ocrOff = true;
+
   public static final String BUNDLE_OCR_AUTO_ROTATE_APPLY_EXPORT =
       OcrOptionsPanel.BUNDLE_OCR_AUTO_ROTATE_APPLY_EXPORT;
   public static final String BUNDLE_PADDLE_BEST_OCR = OcrOptionsPanel.BUNDLE_PADDLE_BEST_OCR;
@@ -174,7 +186,7 @@ public class OCRFragment extends Fragment {
             ev -> {
               if (ev == null) return;
               String msg = ev.getContentIfNotHandled();
-              if (msg != null)
+              if (msg != null && !CANCELLED_MSG.equals(msg))
                 UIUtils.showToast(requireContext(), "OCR failed: " + msg, Toast.LENGTH_LONG);
             });
 
@@ -187,6 +199,9 @@ public class OCRFragment extends Fragment {
               if (bitmap != null) {
                 if (bitmap != lastObservedBitmap) {
                   lastObservedBitmap = bitmap;
+                  // Escanea: a new image starts with "No OCR" again.
+                  ocrOff = true;
+                  if (binding != null) binding.languageSpinner.setText(R.string.ocr_off);
                   ocrViewModel.resetForNewImage();
                 }
               }
@@ -200,22 +215,30 @@ public class OCRFragment extends Fragment {
       HapticsUtils.vibrateOneShot(getContext(), 30L);
     }
     wasOcrProcessing = state.processing();
-    binding.buttonProcess.setEnabled(finished);
+    // Escanea: with "No OCR" selected the page can go to Export without any OCR.
+    boolean hasImage = cropViewModel.getImageBitmap().getValue() != null;
+    boolean off = ocrOff && !state.processing() && hasImage;
+    binding.buttonProcess.setEnabled(finished || off);
     binding.buttonProcess.setText(R.string.next);
 
     binding.textOcr.setText(
         state.processing()
             ? getString(R.string.processing_image)
-            : (state.imageProcessed()
-                ? getString(R.string.ocr_processing_complete_tap_the_button_to_proceed_to_export)
-                : getString(R.string.no_image_processed_crop_an_image_first)));
+            : (off
+                ? getString(R.string.ocr_off_hint)
+                : (state.imageProcessed()
+                    ? getString(
+                        R.string.ocr_processing_complete_tap_the_button_to_proceed_to_export)
+                    : getString(R.string.no_image_processed_crop_an_image_first))));
 
     // Use effective text (reviewed if available, otherwise original OCR)
     String effectiveText = state.getEffectiveText();
     binding.ocrResultText.setText(
-        (effectiveText == null || effectiveText.isEmpty())
-            ? getString(R.string.ocr_results_will_appear_here)
-            : effectiveText);
+        off
+            ? ""
+            : ((effectiveText == null || effectiveText.isEmpty())
+                ? getString(R.string.ocr_results_will_appear_here)
+                : effectiveText));
 
     // Enable review button only when OCR finished and we have words (and feature enabled)
     if (!FeatureFlags.isOcrReviewEnabled()) {
@@ -391,9 +414,11 @@ public class OCRFragment extends Fragment {
     Bitmap bitmap = cropViewModel.getImageBitmap().getValue();
     de.schliweb.makeacopy.ui.ocr.OCRViewModel.OcrUiState st0 = ocrViewModel.getState().getValue();
     boolean alreadyProcessed0 = (st0 != null && st0.imageProcessed());
-    if (bitmap != null && !alreadyProcessed0) {
-      performOCR();
-    }
+    // Escanea: no automatic OCR. A new scan starts with "No OCR"; results already there (e.g.
+    // when coming back from Review) are kept and shown with their language.
+    ocrOff = !alreadyProcessed0;
+    updateLanguageDropdownText(dropdown, codes, displayNames);
+    if (st0 != null) renderState(st0);
 
     // Set click listener to show language selection dialog
     dropdown.setOnClickListener(v -> showLanguageDialog(codes, displayNames, dropdown));
@@ -422,12 +447,16 @@ public class OCRFragment extends Fragment {
   }
 
   private void showLanguageDialog(String[] codes, String[] displayNames, MaterialButton dropdown) {
-    int checkedItem = -1;
-    if (!selectedLanguageCodes.isEmpty()) {
+    // Escanea: entry 0 is "No OCR", the language groups follow.
+    String[] items = new String[displayNames.length + 1];
+    items[0] = getString(R.string.ocr_off);
+    System.arraycopy(displayNames, 0, items, 1, displayNames.length);
+    int checkedItem = 0;
+    if (!ocrOff && !selectedLanguageCodes.isEmpty()) {
       String selected = selectedLanguageCodes.get(0);
       for (int i = 0; i < codes.length; i++) {
         if (codes[i].equals(selected)) {
-          checkedItem = i;
+          checkedItem = i + 1;
           break;
         }
       }
@@ -437,13 +466,17 @@ public class OCRFragment extends Fragment {
         new MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.select_ocr_languages)
             .setSingleChoiceItems(
-                displayNames,
+                items,
                 checkedItem,
                 (dialog, which) -> {
-                  String prevLang = ocrViewModel.getLanguage().getValue();
-                  selectedLanguageCodes.clear();
-                  selectedLanguageCodes.add(codes[which]);
-                  applyLanguageSelection(dropdown, codes, displayNames, prevLang);
+                  if (which == 0) {
+                    switchOcrOff(dropdown, codes, displayNames);
+                  } else {
+                    String prevLang = ocrViewModel.getLanguage().getValue();
+                    selectedLanguageCodes.clear();
+                    selectedLanguageCodes.add(codes[which - 1]);
+                    applyLanguageSelection(dropdown, codes, displayNames, prevLang);
+                  }
                   dialog.dismiss();
                 })
             .setNegativeButton(android.R.string.cancel, null)
@@ -469,13 +502,28 @@ public class OCRFragment extends Fragment {
     de.schliweb.makeacopy.ui.ocr.OCRViewModel.OcrUiState st = ocrViewModel.getState().getValue();
     boolean processed = (st != null && st.imageProcessed());
     boolean changed = !Objects.equals(prevLang, newLangSpec);
-    if (processed && changed) {
-      binding.buttonProcess.setText(R.string.btn_process);
-      binding.buttonProcess.setOnClickListener(v -> performOCR());
-    } else if (processed) {
+    boolean wasOff = ocrOff;
+    ocrOff = false;
+    // Escanea: picking a language runs OCR at once (unless that result is already there).
+    if (wasOff || !processed || changed) {
+      ocrViewModel.resetForNewImage();
+      performOCR();
+    } else {
       binding.buttonProcess.setText(R.string.next);
       binding.buttonProcess.setOnClickListener(v -> navigateToExport());
     }
+  }
+
+  /**
+   * Escanea: "No OCR" picked. Cancels a running job, drops any recognised text and lets the page go
+   * to Export without a text layer. The saved language preference is left as it is.
+   */
+  private void switchOcrOff(MaterialButton dropdown, String[] codes, String[] displayNames) {
+    ocrOff = true;
+    ocrStartPending.set(false);
+    ocrCancelled.set(true);
+    ocrViewModel.resetForNewImage();
+    updateLanguageDropdownText(dropdown, codes, displayNames);
   }
 
   /** Shares the current OCR text (reviewed text if available) with other apps via ACTION_SEND. */
@@ -518,6 +566,10 @@ public class OCRFragment extends Fragment {
   /** Updates the dropdown text to show selected languages. */
   private void updateLanguageDropdownText(
       MaterialButton dropdown, String[] codes, String[] displayNames) {
+    if (ocrOff) {
+      dropdown.setText(getString(R.string.ocr_off));
+      return;
+    }
     if (selectedLanguageCodes.isEmpty()) {
       dropdown.setText(getString(R.string.label_language));
       return;
@@ -638,7 +690,13 @@ public class OCRFragment extends Fragment {
     }
 
     // Prevent parallel runs
-    if (runningOcr != null && !runningOcr.isDone()) {
+    if (ocrJobActive.get()) {
+      if (ocrCancelled.get()) {
+        // Escanea: a cancelled job is still winding down; start once it has finished.
+        ocrStartPending.set(true);
+        ocrViewModel.startProcessing();
+        return;
+      }
       UIUtils.showToast(requireContext(), "OCR already running", Toast.LENGTH_SHORT);
       Log.w(TAG, "performOCR: A previous OCR task is still running; ignoring new request");
       return;
@@ -648,8 +706,10 @@ public class OCRFragment extends Fragment {
     ocrCancelled.set(false);
 
     try {
+      ocrJobActive.set(true);
       runningOcr = ocrExecutor.submit(() -> runOcrJob(imageBitmap));
     } catch (java.util.concurrent.RejectedExecutionException ex) {
+      ocrJobActive.set(false);
       UIUtils.showToast(requireContext(), "OCR service is shutting down", Toast.LENGTH_SHORT);
       Log.w(TAG, "performOCR: RejectedExecutionException (executor shutting down)", ex);
       ocrViewModel.finishError("Executor shutdown");
@@ -657,6 +717,9 @@ public class OCRFragment extends Fragment {
   }
 
   private static final String LP = "[OCR_LOG] ";
+
+  /** Escanea: error message of a cancelled job; shown without a toast. */
+  private static final String CANCELLED_MSG = "Cancelled";
 
   /** Background part of {@link #performOCR()}; runs on the OCR executor thread. */
   private void runOcrJob(Bitmap imageBitmap) {
@@ -736,6 +799,8 @@ public class OCRFragment extends Fragment {
       ProcessedOcr processed = postProcess(bestResult);
       runOnUiThreadSafe(
           () -> {
+            // Escanea: "No OCR" was picked while this job was finishing; drop its result.
+            if (ocrOff || ocrCancelled.get()) return;
             ocrViewModel.setWords(processed.words());
             ocrViewModel.finishSuccess(
                 processed.text(), processed.words(), durMs, bestResult.meanConfidence, tx);
@@ -748,7 +813,7 @@ public class OCRFragment extends Fragment {
 
     } catch (OcrRecognitionPipeline.CancelledException c) {
       Log.w(TAG, LP + c.getMessage());
-      postError("Cancelled");
+      postError(CANCELLED_MSG);
     } catch (Throwable e) {
       Log.e(TAG, "performOCR: Unexpected error", e);
       postError(e.getMessage() != null ? e.getMessage() : e.toString());
@@ -759,6 +824,12 @@ public class OCRFragment extends Fragment {
       } catch (Throwable ignored) {
         // Best-effort; failure is non-critical
       }
+      // Escanea: start the job for a language picked while this one was being cancelled.
+      ocrJobActive.set(false);
+      runOnUiThreadSafe(
+          () -> {
+            if (ocrStartPending.getAndSet(false) && !ocrOff) performOCR();
+          });
     }
   }
 

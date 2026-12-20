@@ -519,4 +519,16 @@
     <string name="share_new_document">Documento nuevo</string>
     <string name="share_discard_page_message">La página actual aún no está terminada. ¿Abrir el archivo compartido de todos modos? Se descartará la página actual.</string>
     <string name="share_open_anyway">Abrir</string>
+
+    <!-- Escanea: OCR off by default, localized language groups -->
+    <string name="ocr_off">Sin OCR</string>
+    <string name="ocr_off_hint">OCR desactivado. Elige un idioma para reconocer el texto o pulsa Siguiente para exportar.</string>
+    <string name="ocr_group_latin">Latino (español, inglés, francés…)</string>
+    <string name="ocr_group_eslav">Eslavo oriental (ruso, ucraniano…)</string>
+    <string name="ocr_group_cyrillic">Cirílico</string>
+    <string name="ocr_group_arabic">Árabe</string>
+    <string name="ocr_group_devanagari">Devanagari (hindi…)</string>
+    <string name="ocr_group_th">Tailandés</string>
+    <string name="ocr_group_el">Griego</string>
+    <string name="ocr_group_zh">Chino / japonés / coreano</string>
 </resources>
