@@ -17,8 +17,6 @@ import android.util.Log;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import de.schliweb.makeacopy.R;
 
 /**
@@ -62,28 +60,35 @@ public final class BookSplitDialog {
     final boolean startHorizontal = BookSplit.isHorizontal(ctx);
     view.setHorizontal(startHorizontal);
     view.setFraction(gutter(analysis, startHorizontal));
-    // Escanea: own compact layout in a large window (94 % wide, up to 88 % high): title,
-    // hint with the turn button, the preview taking the rest, and one row with all the buttons.
+    // Escanea: full-screen window: title, hint, the turn button, the preview taking all the room
+    // left, then the buttons on full-width rows so every label stays readable.
     final android.util.DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
     final int pad = Math.round(16 * dm.density);
     android.widget.LinearLayout root = new android.widget.LinearLayout(ctx);
     root.setOrientation(android.widget.LinearLayout.VERTICAL);
-    root.setPadding(pad, pad, pad, pad / 2);
+    root.setPadding(pad, pad, pad, pad);
+    // Keeps the content clear of the status and navigation bars (edge-to-edge windows)
+    androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(
+        root,
+        (v, insets) -> {
+          androidx.core.graphics.Insets bars =
+              insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+          v.setPadding(pad + bars.left, pad + bars.top, pad + bars.right, pad + bars.bottom);
+          return insets;
+        });
 
     android.widget.TextView title = new android.widget.TextView(ctx);
     title.setText(R.string.book_split_title);
     title.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleLarge);
     root.addView(title, wrap());
 
-    android.widget.LinearLayout hintRow = new android.widget.LinearLayout(ctx);
-    hintRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-    hintRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
     android.widget.TextView hint = new android.widget.TextView(ctx);
     hint.setText(R.string.book_split_hint);
     hint.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
-    hintRow.addView(
-        hint,
-        new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    android.widget.LinearLayout.LayoutParams hintLp = matchWidth();
+    hintLp.topMargin = pad / 4;
+    root.addView(hint, hintLp);
+
     // Turns the cut line: left/right or top/bottom; the choice is remembered
     com.google.android.material.button.MaterialButton turn =
         new com.google.android.material.button.MaterialButton(
@@ -97,39 +102,44 @@ public final class BookSplitDialog {
           BookSplit.setHorizontal(ctx, hz);
           turn.setText(hz ? R.string.book_split_to_vertical : R.string.book_split_to_horizontal);
         });
-    android.widget.LinearLayout.LayoutParams turnLp = wrap();
-    turnLp.setMarginStart(pad / 2);
-    hintRow.addView(turn, turnLp);
-    root.addView(hintRow, matchWidth());
+    root.addView(turn, matchWidth());
 
-    // Explicit height: the window wraps its content, so the preview takes what the screen leaves
-    // after the title, the hint row, the buttons and the dialog margins (about 270 dp).
-    int previewH = Math.max(Math.round(150 * dm.density), Math.round(dm.heightPixels * 0.88f - 270 * dm.density));
     android.widget.LinearLayout.LayoutParams previewLp =
-        new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, previewH);
+        new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
     previewLp.topMargin = pad / 2;
     previewLp.bottomMargin = pad / 2;
     root.addView(view, previewLp);
 
-    android.widget.LinearLayout buttons = new android.widget.LinearLayout(ctx);
-    buttons.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-    buttons.setGravity(android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL);
-    com.google.android.material.button.MaterialButton cancel = textButton(ctx);
-    cancel.setText(android.R.string.cancel);
-    com.google.android.material.button.MaterialButton keep = textButton(ctx);
-    keep.setText(R.string.book_split_keep);
     com.google.android.material.button.MaterialButton doSplit =
         new com.google.android.material.button.MaterialButton(ctx);
     doSplit.setText(R.string.book_split_do);
-    buttons.addView(cancel, wrap());
-    buttons.addView(keep, wrap());
-    android.widget.LinearLayout.LayoutParams splitLp = wrap();
-    splitLp.setMarginStart(pad / 2);
-    buttons.addView(doSplit, splitLp);
-    root.addView(buttons, matchWidth());
+    root.addView(doSplit, matchWidth());
 
-    final AlertDialog dialog =
-        new MaterialAlertDialogBuilder(ctx).setView(root).setCancelable(true).create();
+    android.widget.LinearLayout row = new android.widget.LinearLayout(ctx);
+    row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+    com.google.android.material.button.MaterialButton keep =
+        new com.google.android.material.button.MaterialButton(
+            ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+    keep.setText(R.string.book_split_keep);
+    com.google.android.material.button.MaterialButton cancel =
+        new com.google.android.material.button.MaterialButton(
+            ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+    cancel.setText(android.R.string.cancel);
+    android.widget.LinearLayout.LayoutParams half =
+        new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+    half.setMarginEnd(pad / 4);
+    row.addView(keep, half);
+    android.widget.LinearLayout.LayoutParams half2 =
+        new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+    half2.setMarginStart(pad / 4);
+    row.addView(cancel, half2);
+    root.addView(row, matchWidth());
+
+    // Full-screen dialog in the app theme (day and night)
+    final androidx.appcompat.app.AppCompatDialog dialog =
+        new androidx.appcompat.app.AppCompatDialog(ctx, R.style.Theme_MakeACopy);
+    dialog.setContentView(root);
+    dialog.setCancelable(true);
     final boolean[] answered = {false};
     cancel.setOnClickListener(v -> dialog.cancel());
     keep.setOnClickListener(
@@ -152,7 +162,6 @@ public final class BookSplitDialog {
           recycleIfCopy(shown, cropped);
           cb.onResult(pages);
         });
-    dialog.setCanceledOnTouchOutside(true);
     dialog.setOnCancelListener(
         d -> {
           if (answered[0]) return;
@@ -162,7 +171,7 @@ public final class BookSplitDialog {
     dialog.show();
     android.view.Window win = dialog.getWindow();
     if (win != null) {
-      win.setLayout(Math.round(dm.widthPixels * 0.94f), ViewGroup.LayoutParams.WRAP_CONTENT);
+      win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
     }
   }
 
@@ -174,11 +183,6 @@ public final class BookSplitDialog {
   private static android.widget.LinearLayout.LayoutParams matchWidth() {
     return new android.widget.LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-  }
-
-  private static com.google.android.material.button.MaterialButton textButton(Context ctx) {
-    return new com.google.android.material.button.MaterialButton(
-        ctx, null, android.R.attr.borderlessButtonStyle);
   }
 
   /**
