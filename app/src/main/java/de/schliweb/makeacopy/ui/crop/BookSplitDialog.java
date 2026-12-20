@@ -58,7 +58,9 @@ public final class BookSplitDialog {
     BookSplitView view = new BookSplitView(ctx);
     view.setBitmap(shown);
     view.setFraction(detectGutter(shown));
-    int h = Math.round(ctx.getResources().getDisplayMetrics().heightPixels * 0.55f);
+    // Leaves room for the title, the hint and the buttons, also on short screens and in landscape
+    android.util.DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+    int h = Math.round(Math.min(dm.heightPixels * 0.42f, dm.widthPixels * 1.1f));
     FrameLayout box = new FrameLayout(ctx);
     int pad = Math.round(16 * ctx.getResources().getDisplayMetrics().density);
     box.setPadding(pad, pad / 2, pad, 0);
