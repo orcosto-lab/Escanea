@@ -455,20 +455,11 @@
     <!-- Translations added for missing strings -->
     <string name="confirm_remove_page_title">Odstrániť stranu?</string>
     <string name="confirm_remove_page_message">Chcete odstrániť túto stranu z filmového pásu?</string>
-    <string name="crop_aspect_label">Pomer strán</string>
-    <string name="crop_aspect_auto">Auto (odporúčané)</string>
     <string name="crop_aspect_original">Ponechať originál (bez korekcie)</string>
     <string name="crop_aspect_a3">A3</string>
     <string name="crop_aspect_a4">A4</string>
     <string name="crop_aspect_a5">A5</string>
-    <string name="crop_aspect_letter">US Letter</string>
     <string name="crop_aspect_legal">Legal</string>
-    <string name="crop_aspect_custom">Vlastné…</string>
-    <string name="crop_aspect_custom_with_ratio">Vlastné (%1$s : %2$s)</string>
-    <string name="crop_aspect_custom_dialog_title">Vlastný pomer strán</string>
-    <string name="crop_aspect_custom_width_hint">Šírka</string>
-    <string name="crop_aspect_custom_height_hint">Výška</string>
-    <string name="crop_aspect_custom_invalid">Zadajte kladné čísla v rozsahu 1:1 až 1:20.</string>
     <string name="crop_hint_corner_off_image">Roh mimo obrázka — výstup môže obsahovať čierne okraje</string>
     <string name="crop_edge_dragged">Hrana vybraná. Potiahnutím presuňte hranu.</string>
     <!-- FR #72: Re-Edit shape from export preview -->

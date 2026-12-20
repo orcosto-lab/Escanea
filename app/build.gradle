@@ -571,7 +571,13 @@ if (isLight) {
 spotless {
     java {
         target("src/main/java/de/schliweb/**/*.java")
+        // Escanea: MakeACopy files keep Christian Kierdorf's header; files written for Escanea
+        // carry the Escanea one (HEADER_ESCANEA).
         licenseHeaderFile(rootProject.file("HEADER"))
+                .onlyIfContentMatches('^(?![\\s\\S]*Copyright 2026 orcosto-lab \\(Escanea\\))')
+        licenseHeaderFile(rootProject.file("HEADER_ESCANEA"))
+                .named("escanea-header")
+                .onlyIfContentMatches('Copyright 2026 orcosto-lab \\(Escanea\\)')
         googleJavaFormat("1.17.0")
         removeUnusedImports()
         trimTrailingWhitespace()

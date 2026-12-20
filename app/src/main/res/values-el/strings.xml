@@ -441,22 +441,12 @@
     <string name="inbox_filename_date_time_scan">Ημερομηνία + Ώρα + Σάρωση (2026-03-04_143022_scan)</string>
     <string name="inbox_filename_date_only">Μόνο ημερομηνία (2026-03-04)</string>
     <!-- Crop: Aspect ratio selector (v3.8.0) -->
-    <string name="crop_aspect_label">Αναλογία διαστάσεων</string>
-    <string name="crop_aspect_auto">Αυτόματο (συνιστάται)</string>
     <string name="crop_aspect_original">Διατήρηση αρχικού (χωρίς διόρθωση αναλογίας)</string>
     <string name="crop_aspect_a3">A3</string>
     <string name="crop_aspect_a4">A4</string>
     <string name="crop_aspect_a5">A5</string>
-    <string name="crop_aspect_letter">US Letter</string>
     <string name="crop_aspect_legal">Legal</string>
-    <string name="crop_aspect_custom">Προσαρμοσμένο…</string>
-    <string name="crop_aspect_custom_with_ratio">Προσαρμοσμένο (%1$s : %2$s)</string>
-    <string name="crop_aspect_custom_dialog_title">Προσαρμοσμένη αναλογία διαστάσεων</string>
-    <string name="crop_aspect_custom_width_hint">Πλάτος</string>
-    <string name="crop_aspect_custom_height_hint">Ύψος</string>
     <!-- Universal separator displayed between width and height in the custom aspect ratio dialog (e.g. "16 : 9"); not translatable. -->
-    <string name="crop_aspect_ratio_separator" translatable="false">:</string>
-    <string name="crop_aspect_custom_invalid">Παρακαλώ εισαγάγετε θετικούς αριθμούς από 1:1 έως 1:20.</string>
     <!-- Crop: Edge dragging & off-screen corners (see docs/edge_drag_pan_zoom_concept.md) -->
     <string name="crop_hint_corner_off_image">Η γωνία βρίσκεται έξω από την εικόνα — το παραμορφωμένο αποτέλεσμα μπορεί να περιέχει μαύρα περιθώρια</string>
     <string name="crop_edge_dragged">Επιλέχθηκε ακμή. Σύρετε για να μετακινήσετε την ακμή.</string>

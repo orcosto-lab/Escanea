@@ -53,8 +53,8 @@ public final class ImageAdjust {
   }
 
   /**
-   * Levels for the automatic setting from a luma histogram: the tones below and above which
-   * {@link #AUTO_CLIP} of the pixels lie, or {@code {0, 255}} when the range is too small.
+   * Levels for the automatic setting from a luma histogram: the tones below and above which {@link
+   * #AUTO_CLIP} of the pixels lie, or {@code {0, 255}} when the range is too small.
    */
   @NonNull
   public static int[] autoLevels(@NonNull long[] histogram) {
@@ -111,8 +111,8 @@ public final class ImageAdjust {
   }
 
   /**
-   * Unsharp mask with a 3×3 box blur on rows {@code y0..y1} of {@code src} (width {@code w},
-   * {@code rows} rows), written to {@code dst}. Edge pixels use their nearest neighbours.
+   * Unsharp mask with a 3×3 box blur on rows {@code y0..y1} of {@code src} (width {@code w}, {@code
+   * rows} rows), written to {@code dst}. Edge pixels use their nearest neighbours.
    *
    * @param amount 0 (none) .. 1.5 (strong)
    */

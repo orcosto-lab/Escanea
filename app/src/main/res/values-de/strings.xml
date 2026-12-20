@@ -463,20 +463,11 @@
     <string name="inbox_filename_date_only">Nur Datum (2026-03-04)</string>
     <string name="pdf_bw_mode_none">Farbe</string>
     <!-- Crop: Aspect-Ratio-Auswahl (v3.8.0) -->
-    <string name="crop_aspect_label">Seitenverhältnis</string>
-    <string name="crop_aspect_auto">Automatisch (empfohlen)</string>
     <string name="crop_aspect_original">Original belassen (keine Korrektur)</string>
     <string name="crop_aspect_a3">A3</string>
     <string name="crop_aspect_a4">A4</string>
     <string name="crop_aspect_a5">A5</string>
-    <string name="crop_aspect_letter">US Letter</string>
     <string name="crop_aspect_legal">Legal</string>
-    <string name="crop_aspect_custom">Benutzerdefiniert…</string>
-    <string name="crop_aspect_custom_with_ratio">Benutzerdefiniert (%1$s : %2$s)</string>
-    <string name="crop_aspect_custom_dialog_title">Benutzerdefiniertes Seitenverhältnis</string>
-    <string name="crop_aspect_custom_width_hint">Breite</string>
-    <string name="crop_aspect_custom_height_hint">Höhe</string>
-    <string name="crop_aspect_custom_invalid">Bitte positive Werte zwischen 1:1 und 1:20 eingeben.</string>
     <!-- Crop: Kantenbearbeitung & Off-Screen-Ecken (siehe docs/edge_drag_pan_zoom_concept.md) -->
     <string name="crop_hint_corner_off_image">Ecke außerhalb des Bildes — das Crop-Ergebnis kann schwarze Ränder enthalten</string>
     <string name="crop_edge_dragged">Kante ausgewählt. Ziehen, um die Kante zu verschieben.</string>

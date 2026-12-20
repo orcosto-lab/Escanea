@@ -452,20 +452,11 @@
     <!-- Translations added for missing strings -->
     <string name="confirm_remove_page_title">Pagina verwijderen?</string>
     <string name="confirm_remove_page_message">Wil je deze pagina uit de filmstrip verwijderen?</string>
-    <string name="crop_aspect_label">Beeldverhouding</string>
-    <string name="crop_aspect_auto">Automatisch (aanbevolen)</string>
     <string name="crop_aspect_original">Origineel behouden (geen correctie)</string>
     <string name="crop_aspect_a3">A3</string>
     <string name="crop_aspect_a4">A4</string>
     <string name="crop_aspect_a5">A5</string>
-    <string name="crop_aspect_letter">US Letter</string>
     <string name="crop_aspect_legal">Legal</string>
-    <string name="crop_aspect_custom">Aangepast…</string>
-    <string name="crop_aspect_custom_with_ratio">Aangepast (%1$s : %2$s)</string>
-    <string name="crop_aspect_custom_dialog_title">Aangepaste beeldverhouding</string>
-    <string name="crop_aspect_custom_width_hint">Breedte</string>
-    <string name="crop_aspect_custom_height_hint">Hoogte</string>
-    <string name="crop_aspect_custom_invalid">Voer positieve getallen in tussen 1:1 en 1:20.</string>
     <string name="crop_hint_corner_off_image">Hoek buiten afbeelding — uitvoer kan zwarte randen bevatten</string>
     <string name="crop_edge_dragged">Rand geselecteerd. Sleep om de rand te verplaatsen.</string>
     <!-- FR #72: Re-Edit shape from export preview -->

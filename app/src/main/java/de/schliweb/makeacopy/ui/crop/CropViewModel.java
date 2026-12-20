@@ -312,5 +312,4 @@ public class CropViewModel extends BaseViewModel {
     this.lastFreshPageBitmapRef = new java.lang.ref.WeakReference<>(bmp);
     this.lastFreshPageBitmapFromReEdit = true;
   }
-
 }

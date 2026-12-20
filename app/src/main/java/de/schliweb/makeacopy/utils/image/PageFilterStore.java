@@ -35,7 +35,8 @@ public final class PageFilterStore {
   }
 
   private static SharedPreferences main(@NonNull Context ctx) {
-    return ctx.getApplicationContext().getSharedPreferences(SettingsCatalog.PREFS_MAIN, Context.MODE_PRIVATE);
+    return ctx.getApplicationContext()
+        .getSharedPreferences(SettingsCatalog.PREFS_MAIN, Context.MODE_PRIVATE);
   }
 
   /** The page's own filter, or {@code null} when it follows the export options. */

@@ -452,20 +452,11 @@
     <!-- Translations added for missing strings -->
     <string name="confirm_remove_page_title">Oldal eltávolítása?</string>
     <string name="confirm_remove_page_message">Eltávolítja ezt az oldalt a filmcsíkból?</string>
-    <string name="crop_aspect_label">Képarány</string>
-    <string name="crop_aspect_auto">Automatikus (ajánlott)</string>
     <string name="crop_aspect_original">Eredeti megtartása (nincs korrekció)</string>
     <string name="crop_aspect_a3">A3</string>
     <string name="crop_aspect_a4">A4</string>
     <string name="crop_aspect_a5">A5</string>
-    <string name="crop_aspect_letter">US Letter</string>
     <string name="crop_aspect_legal">Legal</string>
-    <string name="crop_aspect_custom">Egyéni…</string>
-    <string name="crop_aspect_custom_with_ratio">Egyéni (%1$s : %2$s)</string>
-    <string name="crop_aspect_custom_dialog_title">Egyéni képarány</string>
-    <string name="crop_aspect_custom_width_hint">Szélesség</string>
-    <string name="crop_aspect_custom_height_hint">Magasság</string>
-    <string name="crop_aspect_custom_invalid">Adjon meg pozitív számokat 1:1 és 1:20 között.</string>
     <string name="crop_hint_corner_off_image">A sarok a képen kívül — a kimenet fekete keretet tartalmazhat</string>
     <string name="crop_edge_dragged">Él kiválasztva. Húzza az él mozgatásához.</string>
     <!-- FR #72: Re-Edit shape from export preview -->

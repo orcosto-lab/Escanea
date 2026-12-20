@@ -1057,8 +1057,8 @@ public class ExportFragment extends Fragment {
   }
 
   /**
-   * Escanea: the size preset active now (the one the page was cropped with) gives the page its
-   * real paper size in the PDF.
+   * Escanea: the size preset active now (the one the page was cropped with) gives the page its real
+   * paper size in the PDF.
    */
   private static void rememberPhysicalSize(Context context, CompletedScan page) {
     if (context == null || page == null) return;
@@ -1239,8 +1239,8 @@ public class ExportFragment extends Fragment {
   }
 
   /**
-   * Escanea: a new document starts; the per-page sizes and filters of pages that are neither in
-   * the library nor this new page are dropped, so those stores stay small.
+   * Escanea: a new document starts; the per-page sizes and filters of pages that are neither in the
+   * library nor this new page are dropped, so those stores stay small.
    */
   private static void pruneEscaneaPageStores(Context context, String newPageId) {
     if (context == null) return;
@@ -1829,7 +1829,8 @@ public class ExportFragment extends Fragment {
    * {@code base} itself when the page follows the export options.
    */
   private static JpegExportOptions jpegOptionsFor(
-      JpegExportOptions base, @androidx.annotation.Nullable de.schliweb.makeacopy.utils.image.PageFilter f) {
+      JpegExportOptions base,
+      @androidx.annotation.Nullable de.schliweb.makeacopy.utils.image.PageFilter f) {
     if (f == null) return base;
     JpegExportOptions o = new JpegExportOptions();
     o.quality = base.quality;
@@ -1871,7 +1872,8 @@ public class ExportFragment extends Fragment {
   }
 
   private static de.schliweb.makeacopy.utils.image.PageFilter.Kind kindFor(int chipId) {
-    if (chipId == R.id.filter_enhanced) return de.schliweb.makeacopy.utils.image.PageFilter.Kind.ENHANCED;
+    if (chipId == R.id.filter_enhanced)
+      return de.schliweb.makeacopy.utils.image.PageFilter.Kind.ENHANCED;
     if (chipId == R.id.filter_gray) return de.schliweb.makeacopy.utils.image.PageFilter.Kind.GRAY;
     if (chipId == R.id.filter_bw) return de.schliweb.makeacopy.utils.image.PageFilter.Kind.BW;
     if (chipId == R.id.filter_vivid) return de.schliweb.makeacopy.utils.image.PageFilter.Kind.VIVID;
@@ -2023,10 +2025,10 @@ public class ExportFragment extends Fragment {
       Context ctx, android.widget.LinearLayout box, int labelRes, int from, int to, int value) {
     android.widget.TextView label = new android.widget.TextView(ctx);
     label.setText(labelRes);
-    label.setTextAppearance(
-        com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
+    label.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
     box.addView(label);
-    com.google.android.material.slider.Slider s = new com.google.android.material.slider.Slider(ctx);
+    com.google.android.material.slider.Slider s =
+        new com.google.android.material.slider.Slider(ctx);
     s.setValueFrom(from);
     s.setValueTo(to);
     s.setStepSize(1);
@@ -2424,7 +2426,10 @@ public class ExportFragment extends Fragment {
                         : documentBitmap;
                 Uri exportUri =
                     JpegExporter.export(
-                        appContext, jpgBitmap, jpegOptionsFor(options, jpgFilter), selectedLocation);
+                        appContext,
+                        jpgBitmap,
+                        jpegOptionsFor(options, jpgFilter),
+                        selectedLocation);
                 if (jpgBitmap != documentBitmap) jpgBitmap.recycle();
                 final Uri exportUriFinal = exportUri;
                 postToUiSafe(

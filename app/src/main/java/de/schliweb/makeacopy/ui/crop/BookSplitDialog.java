@@ -81,7 +81,8 @@ public final class BookSplitDialog {
 
     android.widget.TextView title = new android.widget.TextView(ctx);
     title.setText(R.string.book_split_title);
-    title.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleLarge);
+    title.setTextAppearance(
+        com.google.android.material.R.style.TextAppearance_Material3_TitleLarge);
     root.addView(title, wrap());
 
     android.widget.TextView hint = new android.widget.TextView(ctx);
@@ -95,7 +96,8 @@ public final class BookSplitDialog {
     com.google.android.material.button.MaterialButton turn =
         new com.google.android.material.button.MaterialButton(
             ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-    turn.setText(startHorizontal ? R.string.book_split_to_vertical : R.string.book_split_to_horizontal);
+    turn.setText(
+        startHorizontal ? R.string.book_split_to_vertical : R.string.book_split_to_horizontal);
     turn.setOnClickListener(
         v -> {
           boolean hz = !view.isHorizontal();
@@ -277,7 +279,9 @@ public final class BookSplitDialog {
     int w = a[0];
     int h = a[1];
     int[] luma = java.util.Arrays.copyOfRange(a, 2, a.length);
-    return horizontal ? BookSplit.findHorizontalGutter(luma, w, h) : BookSplit.findGutter(luma, w, h);
+    return horizontal
+        ? BookSplit.findHorizontalGutter(luma, w, h)
+        : BookSplit.findGutter(luma, w, h);
   }
 
   private static Bitmap upright(Bitmap b, int deg) {
@@ -296,7 +300,9 @@ public final class BookSplitDialog {
     if (longEdge <= max) return b;
     float s = max / (float) longEdge;
     return Bitmap.createScaledBitmap(
-        b, Math.max(1, Math.round(b.getWidth() * s)), Math.max(1, Math.round(b.getHeight() * s)),
+        b,
+        Math.max(1, Math.round(b.getWidth() * s)),
+        Math.max(1, Math.round(b.getHeight() * s)),
         true);
   }
 

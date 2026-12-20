@@ -187,8 +187,7 @@ public final class SizePresetDialog {
           @Override
           public void afterTextChanged(Editable s) {
             boolean ok = parse(etName, etW, etH) != null;
-            boolean anyTyped =
-                etW.length() > 0 && etH.length() > 0 && etName.length() > 0;
+            boolean anyTyped = etW.length() > 0 && etH.length() > 0 && etName.length() > 0;
             err.setVisibility(ok || !anyTyped ? View.GONE : View.VISIBLE);
             android.widget.Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
             if (positive != null) positive.setEnabled(ok);

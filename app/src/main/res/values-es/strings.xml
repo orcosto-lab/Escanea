@@ -459,20 +459,11 @@
     <!-- Translations added for missing strings -->
     <string name="confirm_remove_page_title">¿Quitar página?</string>
     <string name="confirm_remove_page_message">¿Quieres quitar esta página de la tira?</string>
-    <string name="crop_aspect_label">Relación de aspecto</string>
-    <string name="crop_aspect_auto">Automático (recomendado)</string>
     <string name="crop_aspect_original">Mantener original (sin corrección)</string>
     <string name="crop_aspect_a3">A3</string>
     <string name="crop_aspect_a4">A4</string>
     <string name="crop_aspect_a5">A5</string>
-    <string name="crop_aspect_letter">US Letter</string>
     <string name="crop_aspect_legal">Legal</string>
-    <string name="crop_aspect_custom">Personalizado…</string>
-    <string name="crop_aspect_custom_with_ratio">Personalizado (%1$s : %2$s)</string>
-    <string name="crop_aspect_custom_dialog_title">Relación de aspecto personalizada</string>
-    <string name="crop_aspect_custom_width_hint">Ancho</string>
-    <string name="crop_aspect_custom_height_hint">Alto</string>
-    <string name="crop_aspect_custom_invalid">Introduce números positivos entre 1:1 y 1:20.</string>
     <string name="crop_hint_corner_off_image">Esquina fuera de la imagen — la salida puede tener bordes negros</string>
     <string name="crop_edge_dragged">Borde seleccionado. Arrastra para moverlo.</string>
     <!-- FR #72: Re-Edit shape from export preview -->

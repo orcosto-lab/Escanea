@@ -447,20 +447,11 @@
     <!-- Translations added for missing strings -->
     <string name="confirm_remove_page_title">إزالة الصفحة؟</string>
     <string name="confirm_remove_page_message">هل تريد إزالة هذه الصفحة من شريط الأفلام؟</string>
-    <string name="crop_aspect_label">نسبة العرض إلى الارتفاع</string>
-    <string name="crop_aspect_auto">تلقائي (موصى به)</string>
     <string name="crop_aspect_original">الإبقاء على الأصل (بدون تصحيح النسبة)</string>
     <string name="crop_aspect_a3">A3</string>
     <string name="crop_aspect_a4">A4</string>
     <string name="crop_aspect_a5">A5</string>
-    <string name="crop_aspect_letter">US Letter</string>
     <string name="crop_aspect_legal">Legal</string>
-    <string name="crop_aspect_custom">مخصص…</string>
-    <string name="crop_aspect_custom_with_ratio">مخصص (%1$s : %2$s)</string>
-    <string name="crop_aspect_custom_dialog_title">نسبة عرض مخصصة</string>
-    <string name="crop_aspect_custom_width_hint">العرض</string>
-    <string name="crop_aspect_custom_height_hint">الارتفاع</string>
-    <string name="crop_aspect_custom_invalid">يرجى إدخال أرقام موجبة بين 1:1 و1:20.</string>
     <string name="crop_hint_corner_off_image">الزاوية خارج الصورة — قد يحتوي الإخراج المعدّل على حدود سوداء</string>
     <string name="crop_edge_dragged">تم تحديد الحافة. اسحب لتحريك الحافة.</string>
     <!-- FR #72: Re-Edit shape from export preview -->

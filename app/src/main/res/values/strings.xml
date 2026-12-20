@@ -462,22 +462,12 @@
     <string name="inbox_filename_date_time_scan">Date + Time + Scan (2026-03-04_143022_scan)</string>
     <string name="inbox_filename_date_only">Date only (2026-03-04)</string>
     <!-- Crop: Aspect ratio selector (v3.8.0) -->
-    <string name="crop_aspect_label">Aspect ratio</string>
-    <string name="crop_aspect_auto">Auto (recommended)</string>
     <string name="crop_aspect_original">Keep original (no aspect correction)</string>
     <string name="crop_aspect_a3">A3</string>
     <string name="crop_aspect_a4">A4</string>
     <string name="crop_aspect_a5">A5</string>
-    <string name="crop_aspect_letter">US Letter</string>
     <string name="crop_aspect_legal">Legal</string>
-    <string name="crop_aspect_custom">Custom…</string>
-    <string name="crop_aspect_custom_with_ratio">Custom (%1$s : %2$s)</string>
-    <string name="crop_aspect_custom_dialog_title">Custom aspect ratio</string>
-    <string name="crop_aspect_custom_width_hint">Width</string>
-    <string name="crop_aspect_custom_height_hint">Height</string>
     <!-- Universal separator displayed between width and height in the custom aspect ratio dialog (e.g. "16 : 9"); not translatable. -->
-    <string name="crop_aspect_ratio_separator" translatable="false">:</string>
-    <string name="crop_aspect_custom_invalid">Please enter positive numbers within 1:1 to 1:20.</string>
     <!-- Crop: Edge dragging & off-screen corners (see docs/edge_drag_pan_zoom_concept.md) -->
     <string name="crop_hint_corner_off_image">Corner outside image — warped output may contain black borders</string>
     <string name="crop_edge_dragged">Edge selected. Drag to move the edge.</string>

@@ -24,7 +24,10 @@ import java.util.Locale;
  * short and long edge in millimetres; the page orientation follows the cropped image.
  */
 public record SizePreset(
-    @NonNull String id, @Nullable String name, double shortMm, double longMm,
+    @NonNull String id,
+    @Nullable String name,
+    double shortMm,
+    double longMm,
     @NonNull CropAspectRatio aspect) {
 
   public static final String ID_AUTO = "AUTO";

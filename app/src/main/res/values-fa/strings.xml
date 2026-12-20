@@ -449,20 +449,11 @@
     <!-- Translations added for missing strings -->
     <string name="confirm_remove_page_title">حذف صفحه؟</string>
     <string name="confirm_remove_page_message">آیا می‌خواهید این صفحه را از نوار فیلم حذف کنید؟</string>
-    <string name="crop_aspect_label">نسبت تصویر</string>
-    <string name="crop_aspect_auto">خودکار (توصیه‌شده)</string>
     <string name="crop_aspect_original">حفظ اصل (بدون اصلاح نسبت)</string>
     <string name="crop_aspect_a3">A3</string>
     <string name="crop_aspect_a4">A4</string>
     <string name="crop_aspect_a5">A5</string>
-    <string name="crop_aspect_letter">US Letter</string>
     <string name="crop_aspect_legal">Legal</string>
-    <string name="crop_aspect_custom">سفارشی…</string>
-    <string name="crop_aspect_custom_with_ratio">سفارشی (%1$s : %2$s)</string>
-    <string name="crop_aspect_custom_dialog_title">نسبت تصویر سفارشی</string>
-    <string name="crop_aspect_custom_width_hint">عرض</string>
-    <string name="crop_aspect_custom_height_hint">ارتفاع</string>
-    <string name="crop_aspect_custom_invalid">اعداد مثبت بین 1:1 تا 1:20 وارد کنید.</string>
     <string name="crop_hint_corner_off_image">گوشه خارج از تصویر — خروجی ممکن است حاشیه‌های سیاه داشته باشد</string>
     <string name="crop_edge_dragged">لبه انتخاب شد. برای جابجایی لبه بکشید.</string>
     <!-- FR #72: Re-Edit shape from export preview -->

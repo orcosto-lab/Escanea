@@ -453,20 +453,11 @@
     <!-- Translations added for missing strings -->
     <string name="confirm_remove_page_title">Remover página?</string>
     <string name="confirm_remove_page_message">Deseja remover esta página da tira de filme?</string>
-    <string name="crop_aspect_label">Proporção</string>
-    <string name="crop_aspect_auto">Auto (recomendado)</string>
     <string name="crop_aspect_original">Manter original (sem correção)</string>
     <string name="crop_aspect_a3">A3</string>
     <string name="crop_aspect_a4">A4</string>
     <string name="crop_aspect_a5">A5</string>
-    <string name="crop_aspect_letter">US Letter</string>
     <string name="crop_aspect_legal">Legal</string>
-    <string name="crop_aspect_custom">Personalizado…</string>
-    <string name="crop_aspect_custom_with_ratio">Personalizado (%1$s : %2$s)</string>
-    <string name="crop_aspect_custom_dialog_title">Proporção personalizada</string>
-    <string name="crop_aspect_custom_width_hint">Largura</string>
-    <string name="crop_aspect_custom_height_hint">Altura</string>
-    <string name="crop_aspect_custom_invalid">Insira números positivos entre 1:1 e 1:20.</string>
     <string name="crop_hint_corner_off_image">Canto fora da imagem — a saída pode ter bordas pretas</string>
     <string name="crop_edge_dragged">Borda selecionada. Arraste para mover a borda.</string>
     <!-- FR #72: Re-Edit shape from export preview -->

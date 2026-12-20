@@ -447,20 +447,11 @@
     <!-- Translations added for missing strings -->
     <string name="confirm_remove_page_title">Fjern side?</string>
     <string name="confirm_remove_page_message">Vil du fjerne denne side fra filmstrimlen?</string>
-    <string name="crop_aspect_label">Højde-bredde-forhold</string>
-    <string name="crop_aspect_auto">Auto (anbefalet)</string>
     <string name="crop_aspect_original">Behold original (ingen korrektion)</string>
     <string name="crop_aspect_a3">A3</string>
     <string name="crop_aspect_a4">A4</string>
     <string name="crop_aspect_a5">A5</string>
-    <string name="crop_aspect_letter">US Letter</string>
     <string name="crop_aspect_legal">Legal</string>
-    <string name="crop_aspect_custom">Brugerdefineret…</string>
-    <string name="crop_aspect_custom_with_ratio">Brugerdefineret (%1$s : %2$s)</string>
-    <string name="crop_aspect_custom_dialog_title">Brugerdefineret forhold</string>
-    <string name="crop_aspect_custom_width_hint">Bredde</string>
-    <string name="crop_aspect_custom_height_hint">Højde</string>
-    <string name="crop_aspect_custom_invalid">Indtast positive tal mellem 1:1 og 1:20.</string>
     <string name="crop_hint_corner_off_image">Hjørne uden for billedet — output kan have sorte kanter</string>
     <string name="crop_edge_dragged">Kant valgt. Træk for at flytte kanten.</string>
     <!-- FR #72: Re-Edit shape from export preview -->

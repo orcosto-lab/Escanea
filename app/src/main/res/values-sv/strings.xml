@@ -450,20 +450,11 @@
     <!-- Translations added for missing strings -->
     <string name="confirm_remove_page_title">Ta bort sida?</string>
     <string name="confirm_remove_page_message">Vill du ta bort den här sidan från filmremsan?</string>
-    <string name="crop_aspect_label">Bildförhållande</string>
-    <string name="crop_aspect_auto">Auto (rekommenderas)</string>
     <string name="crop_aspect_original">Behåll original (ingen korrigering)</string>
     <string name="crop_aspect_a3">A3</string>
     <string name="crop_aspect_a4">A4</string>
     <string name="crop_aspect_a5">A5</string>
-    <string name="crop_aspect_letter">US Letter</string>
     <string name="crop_aspect_legal">Legal</string>
-    <string name="crop_aspect_custom">Anpassat…</string>
-    <string name="crop_aspect_custom_with_ratio">Anpassat (%1$s : %2$s)</string>
-    <string name="crop_aspect_custom_dialog_title">Anpassat bildförhållande</string>
-    <string name="crop_aspect_custom_width_hint">Bredd</string>
-    <string name="crop_aspect_custom_height_hint">Höjd</string>
-    <string name="crop_aspect_custom_invalid">Ange positiva tal mellan 1:1 och 1:20.</string>
     <string name="crop_hint_corner_off_image">Hörn utanför bilden — utdata kan ha svarta kanter</string>
     <string name="crop_edge_dragged">Kant vald. Dra för att flytta kanten.</string>
     <!-- FR #72: Re-Edit shape from export preview -->

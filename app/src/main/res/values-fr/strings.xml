@@ -453,20 +453,11 @@
     <!-- Translations added for missing strings -->
     <string name="confirm_remove_page_title">Supprimer la page ?</string>
     <string name="confirm_remove_page_message">Voulez-vous supprimer cette page de la pellicule ?</string>
-    <string name="crop_aspect_label">Format d’image</string>
-    <string name="crop_aspect_auto">Auto (recommandé)</string>
     <string name="crop_aspect_original">Conserver l’original (sans correction)</string>
     <string name="crop_aspect_a3">A3</string>
     <string name="crop_aspect_a4">A4</string>
     <string name="crop_aspect_a5">A5</string>
-    <string name="crop_aspect_letter">US Letter</string>
     <string name="crop_aspect_legal">Legal</string>
-    <string name="crop_aspect_custom">Personnalisé…</string>
-    <string name="crop_aspect_custom_with_ratio">Personnalisé (%1$s : %2$s)</string>
-    <string name="crop_aspect_custom_dialog_title">Format personnalisé</string>
-    <string name="crop_aspect_custom_width_hint">Largeur</string>
-    <string name="crop_aspect_custom_height_hint">Hauteur</string>
-    <string name="crop_aspect_custom_invalid">Saisissez des nombres positifs entre 1:1 et 1:20.</string>
     <string name="crop_hint_corner_off_image">Coin hors de l’image — la sortie peut contenir des bords noirs</string>
     <string name="crop_edge_dragged">Bord sélectionné. Faites glisser pour déplacer le bord.</string>
     <!-- FR #72: Re-Edit shape from export preview -->

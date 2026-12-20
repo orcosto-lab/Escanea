@@ -457,20 +457,11 @@
     <!-- Translations added for missing strings -->
     <string name="confirm_remove_page_title">Eliminați pagina?</string>
     <string name="confirm_remove_page_message">Doriți să eliminați această pagină din peliculă?</string>
-    <string name="crop_aspect_label">Raport de aspect</string>
-    <string name="crop_aspect_auto">Auto (recomandat)</string>
     <string name="crop_aspect_original">Păstrează originalul (fără corecție)</string>
     <string name="crop_aspect_a3">A3</string>
     <string name="crop_aspect_a4">A4</string>
     <string name="crop_aspect_a5">A5</string>
-    <string name="crop_aspect_letter">US Letter</string>
     <string name="crop_aspect_legal">Legal</string>
-    <string name="crop_aspect_custom">Personalizat…</string>
-    <string name="crop_aspect_custom_with_ratio">Personalizat (%1$s : %2$s)</string>
-    <string name="crop_aspect_custom_dialog_title">Raport de aspect personalizat</string>
-    <string name="crop_aspect_custom_width_hint">Lățime</string>
-    <string name="crop_aspect_custom_height_hint">Înălțime</string>
-    <string name="crop_aspect_custom_invalid">Introduceți numere pozitive între 1:1 și 1:20.</string>
     <string name="crop_hint_corner_off_image">Colț în afara imaginii — ieșirea poate avea margini negre</string>
     <string name="crop_edge_dragged">Margine selectată. Trageți pentru a muta marginea.</string>
     <!-- FR #72: Re-Edit shape from export preview -->

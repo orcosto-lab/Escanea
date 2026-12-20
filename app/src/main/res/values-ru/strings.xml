@@ -454,20 +454,11 @@
     <!-- Translations added for missing strings -->
     <string name="confirm_remove_page_title">Удалить страницу?</string>
     <string name="confirm_remove_page_message">Удалить эту страницу из киноленты?</string>
-    <string name="crop_aspect_label">Соотношение сторон</string>
-    <string name="crop_aspect_auto">Авто (рекомендуется)</string>
     <string name="crop_aspect_original">Оставить оригинал (без коррекции)</string>
     <string name="crop_aspect_a3">A3</string>
     <string name="crop_aspect_a4">A4</string>
     <string name="crop_aspect_a5">A5</string>
-    <string name="crop_aspect_letter">US Letter</string>
     <string name="crop_aspect_legal">Legal</string>
-    <string name="crop_aspect_custom">Свое…</string>
-    <string name="crop_aspect_custom_with_ratio">Свое (%1$s : %2$s)</string>
-    <string name="crop_aspect_custom_dialog_title">Своё соотношение сторон</string>
-    <string name="crop_aspect_custom_width_hint">Ширина</string>
-    <string name="crop_aspect_custom_height_hint">Высота</string>
-    <string name="crop_aspect_custom_invalid">Введите положительные числа от 1:1 до 1:20.</string>
     <string name="crop_hint_corner_off_image">Угол вне изображения — на выходе возможны чёрные поля</string>
     <string name="crop_edge_dragged">Край выбран. Перетащите, чтобы переместить край.</string>
     <!-- FR #72: Re-Edit shape from export preview -->

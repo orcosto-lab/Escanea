@@ -451,20 +451,11 @@
     <!-- Translations added for missing strings -->
     <string name="confirm_remove_page_title">Usunąć stronę?</string>
     <string name="confirm_remove_page_message">Czy chcesz usunąć tę stronę z paska filmowego?</string>
-    <string name="crop_aspect_label">Proporcje</string>
-    <string name="crop_aspect_auto">Auto (zalecane)</string>
     <string name="crop_aspect_original">Zachowaj oryginał (bez korekcji)</string>
     <string name="crop_aspect_a3">A3</string>
     <string name="crop_aspect_a4">A4</string>
     <string name="crop_aspect_a5">A5</string>
-    <string name="crop_aspect_letter">US Letter</string>
     <string name="crop_aspect_legal">Legal</string>
-    <string name="crop_aspect_custom">Niestandardowe…</string>
-    <string name="crop_aspect_custom_with_ratio">Niestandardowe (%1$s : %2$s)</string>
-    <string name="crop_aspect_custom_dialog_title">Niestandardowe proporcje</string>
-    <string name="crop_aspect_custom_width_hint">Szerokość</string>
-    <string name="crop_aspect_custom_height_hint">Wysokość</string>
-    <string name="crop_aspect_custom_invalid">Wprowadź liczby dodatnie z zakresu 1:1 do 1:20.</string>
     <string name="crop_hint_corner_off_image">Róg poza obrazem — wynik może mieć czarne obramowania</string>
     <string name="crop_edge_dragged">Krawędź wybrana. Przeciągnij, aby przesunąć krawędź.</string>
     <!-- FR #72: Re-Edit shape from export preview -->

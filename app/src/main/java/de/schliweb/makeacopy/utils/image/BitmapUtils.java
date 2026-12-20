@@ -267,8 +267,8 @@ public final class BitmapUtils {
    *     bitmap if processing fails or no modifications are required.
    */
   /**
-   * Escanea: the preview of a page with its own filter: its adjustments first, then its cleanup
-   * and colour, as the export does. {@code null} falls back to the export options.
+   * Escanea: the preview of a page with its own filter: its adjustments first, then its cleanup and
+   * colour, as the export does. {@code null} falls back to the export options.
    */
   public static Bitmap processForPreview(Bitmap source, Context ctx, PageFilter filter) {
     if (filter == null) return processForPreview(source, ctx);
@@ -277,8 +277,7 @@ public final class BitmapUtils {
       if (filter.hasAdjustments()) {
         Bitmap work = CleanedPreviewCache.capped(ensureDisplaySafe(source));
         Bitmap adjusted = ImageAdjust.apply(work, filter);
-        return previewFor(
-            adjusted, null, filter.cleanupMode(), filter.toGray(), filter.toBw());
+        return previewFor(adjusted, null, filter.cleanupMode(), filter.toGray(), filter.toBw());
       }
       CleanedPreviewCache.PageRef page = CleanedPreviewCache.pageOf(source);
       return previewFor(source, page, filter.cleanupMode(), filter.toGray(), filter.toBw());

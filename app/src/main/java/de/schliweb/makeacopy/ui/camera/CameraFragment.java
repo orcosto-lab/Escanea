@@ -236,6 +236,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
   /** Escanea: Android photo picker (no storage permission), several photos at once. */
   private ActivityResultLauncher<androidx.activity.result.PickVisualMediaRequest>
       pickPhotosLauncher;
+
   private OrientationEventListener orientationListener;
   private boolean reinitScheduled = false;
   private boolean streamObserverAttached = false;
@@ -3298,8 +3299,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
       // or the focus-quality indicator is enabled (sharpness measurement only).
       boolean guidanceOn = isFramingGuidanceEnabled();
       boolean autoOn = isAutoCaptureEnabled();
-      boolean wantCorners =
-          analysisEnabled || isAccessibilityModeEnabled() || guidanceOn || autoOn;
+      boolean wantCorners = analysisEnabled || isAccessibilityModeEnabled() || guidanceOn || autoOn;
       boolean wantFocusQuality = isFocusQualityIndicatorUserEnabled();
       if ((!wantCorners && !wantFocusQuality) || binding == null || !isAdded()) return;
 
@@ -4049,8 +4049,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
           if (autoCaptureCountdownStart == 0L) return;
           autoCaptureArmed = false;
           cancelAutoCaptureCountdown();
-          UIUtils.showToast(
-              requireContext(), R.string.auto_capture_cancelled, Toast.LENGTH_SHORT);
+          UIUtils.showToast(requireContext(), R.string.auto_capture_cancelled, Toast.LENGTH_SHORT);
         });
   }
 

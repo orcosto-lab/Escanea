@@ -37,7 +37,8 @@ public final class AutoCaptureDelay {
   public static int get(@Nullable Context ctx) {
     if (ctx == null) return DEFAULT_MS;
     int v =
-        ctx.getSharedPreferences(SettingsCatalog.PREFS_MAIN, Context.MODE_PRIVATE).getInt(KEY, DEFAULT_MS);
+        ctx.getSharedPreferences(SettingsCatalog.PREFS_MAIN, Context.MODE_PRIVATE)
+            .getInt(KEY, DEFAULT_MS);
     return snap(v);
   }
 

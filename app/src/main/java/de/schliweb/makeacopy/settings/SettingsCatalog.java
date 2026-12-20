@@ -120,7 +120,8 @@ public final class SettingsCatalog {
           new Setting(PREFS_CROP, "aspect_custom_w", Type.FLOAT, null, Group.CROP),
           new Setting(PREFS_CROP, "aspect_custom_h", Type.FLOAT, null, Group.CROP),
           new Setting(PREFS_CROP, "snap_right_angle", Type.BOOLEAN, false, Group.CROP),
-          new Setting(PREFS_CROP, "escanea_size_preset", Type.STRING, "AUTO", Group.CROP), // Escanea
+          new Setting(
+              PREFS_CROP, "escanea_size_preset", Type.STRING, "AUTO", Group.CROP), // Escanea
           new Setting(PREFS_CROP, "escanea_custom_sizes", Type.STRING, null, Group.CROP), // Escanea
           // Library
           new Setting(

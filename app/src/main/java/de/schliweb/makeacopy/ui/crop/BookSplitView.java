@@ -105,9 +105,7 @@ public class BookSplitView extends View {
       case MotionEvent.ACTION_MOVE:
         if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
         setFraction(
-            horizontal
-                ? (e.getY() - dst.top) / dst.height()
-                : (e.getX() - dst.left) / dst.width());
+            horizontal ? (e.getY() - dst.top) / dst.height() : (e.getX() - dst.left) / dst.width());
         return true;
       case MotionEvent.ACTION_UP:
       case MotionEvent.ACTION_CANCEL:
