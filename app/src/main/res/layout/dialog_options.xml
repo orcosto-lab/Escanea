@@ -85,6 +85,12 @@
                 android:text="@string/manual_focus_option" />
 
             <CheckBox
+                android:id="@+id/dialog_checkbox_framing_guidance"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/framing_guidance_option" />
+
+            <CheckBox
                 android:id="@+id/dialog_checkbox_focus_quality"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

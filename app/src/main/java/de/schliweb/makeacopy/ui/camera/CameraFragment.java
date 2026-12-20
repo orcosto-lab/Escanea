@@ -3083,15 +3083,19 @@ public class CameraFragment extends Fragment implements SensorEventListener {
     // or the focus-quality indicator needs frames (independent of live corner detection).
     boolean a11y = isAccessibilityModeEnabled();
     boolean focusQuality = isFocusQualityIndicatorUserEnabled();
-    boolean effectiveAnalysis = analysisEnabled || a11y || focusQuality;
+    // Escanea: the on-screen framing guidance needs the live corner detection too.
+    boolean guidance = isFramingGuidanceEnabled();
+    boolean effectiveAnalysis = analysisEnabled || a11y || focusQuality || guidance;
 
     if (effectiveAnalysis) {
       ensureAnalysisExecutor();
       imageAnalysis.setAnalyzer(analysisExecutor, this::analyzeFrameForCorners);
       if (binding != null) {
         // Overlay visibility now depends solely on the user's analysis preference
-        binding.cornerOverlay.setVisibility(analysisEnabled ? View.VISIBLE : View.GONE);
-        if (!analysisEnabled) {
+        binding.cornerOverlay.setVisibility(
+            (analysisEnabled || guidance) ? View.VISIBLE : View.GONE);
+        if (!guidance) renderVisualGuidance(null);
+        if (!analysisEnabled && !guidance) {
           binding.cornerOverlay.setCorners(null);
           binding.cornerOverlay.setScore(null);
         }
@@ -3108,6 +3112,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
     } else {
       imageAnalysis.clearAnalyzer();
       if (binding != null) {
+        renderVisualGuidance(null);
         binding.cornerOverlay.setCorners(null);
         binding.cornerOverlay.setVisibility(View.GONE);
         binding.cornerOverlay.setScore(null);
@@ -3284,7 +3289,8 @@ public class CameraFragment extends Fragment implements SensorEventListener {
 
       // Run analyzer if user enabled visual analysis, A11y mode is active (internal analysis),
       // or the focus-quality indicator is enabled (sharpness measurement only).
-      boolean wantCorners = analysisEnabled || isAccessibilityModeEnabled();
+      boolean guidanceOn = isFramingGuidanceEnabled();
+      boolean wantCorners = analysisEnabled || isAccessibilityModeEnabled() || guidanceOn;
       boolean wantFocusQuality = isFocusQualityIndicatorUserEnabled();
       if ((!wantCorners && !wantFocusQuality) || binding == null || !isAdded()) return;
 
@@ -3342,6 +3348,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
       // Optional: Evaluate FramingEngine (logging and/or accessibility guidance)
       boolean wantFraming =
           FeatureFlags.isFramingLoggingEnabled()
+              || guidanceOn
               || (FeatureFlags.isA11yGuidanceEnabled() && isAccessibilityModeEnabled());
       final FramingEval framing =
           wantFraming ? evaluateFraming(bmp, pts, bmpW, bmpH, now) : FramingEval.NONE;
@@ -3350,6 +3357,8 @@ public class CameraFragment extends Fragment implements SensorEventListener {
       // central guidance path (see evaluateFraming), including hysteresis/rate limiting.
 
       smoothOverlayCorners(viewPts);
+      // Escanea: on-screen guidance from the same state machine as the accessibility mode
+      final VisualGuidance.Display guide = guidanceOn ? computeVisualGuidance() : null;
 
       // Use FramingEngine quality (0..1) instead of det.score() which is always 0.0 for DocQuad
       double rawScore = (framing.result() != null) ? framing.result().quality : 0.0;
@@ -3362,6 +3371,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
             if (binding == null) return;
             renderCornerOverlay(hasValid);
             renderFramingDevOverlay(framing, bmpW, bmpH);
+            renderVisualGuidance(guide);
           });
 
       updateGoodFramingFeedback(rawScore);
@@ -3500,12 +3510,16 @@ public class CameraFragment extends Fragment implements SensorEventListener {
     // Estimate orientation once (shared for A11y & overlay)
     int orientBucket = -1; // 0 or 90
     double orientConf = -1.0;
-    try {
-      ImageOps.OrientationEstimate est = ImageOps.estimateTextOrientation(bmp);
-      orientBucket = (est.bucketDeg() == 90) ? 90 : 0;
-      orientConf = est.confidence();
-    } catch (Exception e) {
-      Log.d(TAG, "estimateTextOrientation failed", e);
+    // Escanea: the orientation tip is spoken in the accessibility mode only; skip its cost
+    // when only the on-screen guidance runs.
+    if (isAccessibilityModeEnabled() || FeatureFlags.isFramingLoggingEnabled()) {
+      try {
+        ImageOps.OrientationEstimate est = ImageOps.estimateTextOrientation(bmp);
+        orientBucket = (est.bucketDeg() == 90) ? 90 : 0;
+        orientConf = est.confidence();
+      } catch (Exception e) {
+        Log.d(TAG, "estimateTextOrientation failed", e);
+      }
     }
     try {
       feedA11yGuidance(pts, bmpW, bmpH, fr, orientBucket, orientConf, now);
@@ -3633,7 +3647,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
   /** UI thread: shows the smoothed corner preview with show/hide hysteresis. */
   private void renderCornerOverlay(boolean hasValid) {
     // Show visible corner preview only when the user enabled visual analysis
-    if (!analysisEnabled) {
+    if (!analysisEnabled && !isFramingGuidanceEnabled()) {
       binding.cornerOverlay.setCorners(null);
       return;
     }
@@ -3952,6 +3966,109 @@ public class CameraFragment extends Fragment implements SensorEventListener {
         .edit()
         .putBoolean(OptionsDialogFragment.BUNDLE_LOW_LIGHT_PROMPT, enabled)
         .apply();
+  }
+
+  /** Escanea: on-screen framing guidance in the normal camera mode (default on). */
+  private boolean isFramingGuidanceEnabled() {
+    Context ctx = getContext();
+    if (ctx == null) return false;
+    return ctx.getSharedPreferences("export_options", Context.MODE_PRIVATE)
+        .getBoolean(OptionsDialogFragment.BUNDLE_FRAMING_GUIDANCE, true);
+  }
+
+  /** Escanea: last correction shown, kept until a new one has been stable for two frames. */
+  @Nullable private GuidanceHint shownCorrection;
+
+  /** Analysis thread: reads the state machine and decides what the guidance shows. */
+  @Nullable
+  private VisualGuidance.Display computeVisualGuidance() {
+    A11yStateMachine sm = a11yStateMachine;
+    if (sm == null) return null;
+    A11yStateMachine.DebugInfo dbg = sm.getDebugInfo();
+    if (dbg.hintStableCount >= A11yStateMachine.MIN_STABLE_FRAMES_HINT) {
+      shownCorrection = dbg.lastStableHint;
+    }
+    return VisualGuidance.of(dbg.state, shownCorrection);
+  }
+
+  /** UI thread: shows the guidance text and colours the document outline. */
+  private void renderVisualGuidance(@Nullable VisualGuidance.Display guide) {
+    if (binding == null) return;
+    android.widget.TextView tv = binding.textFramingGuidance;
+    if (guide == null) {
+      tv.setVisibility(View.GONE);
+      binding.cornerOverlay.setLineColor(null);
+      return;
+    }
+    int resId = mapGuideToRes(guide.hint());
+    if (resId == 0) {
+      tv.setVisibility(View.GONE);
+      return;
+    }
+    tv.setText(VisualGuidance.prefix(guide.hint()) + getString(resId));
+    int bg;
+    Integer line;
+    switch (guide.tone()) {
+      case READY:
+        bg = android.graphics.Color.argb(230, 46, 125, 50);
+        line = android.graphics.Color.rgb(76, 175, 80);
+        break;
+      case ADJUST:
+        bg = android.graphics.Color.argb(200, 0, 0, 0);
+        line = android.graphics.Color.rgb(255, 179, 0);
+        break;
+      default:
+        bg = android.graphics.Color.argb(160, 0, 0, 0);
+        line = null;
+        break;
+    }
+    android.graphics.drawable.Drawable d = tv.getBackground();
+    if (d != null) {
+      d = d.mutate();
+      d.setTint(bg);
+    }
+    binding.cornerOverlay.setLineColor(line);
+    tv.setVisibility(View.VISIBLE);
+  }
+
+  private static int mapGuideToRes(GuidanceHint hint) {
+    if (hint == null) return 0;
+    switch (hint) {
+      case READY_ENTER:
+        return R.string.guide_ready;
+      case HOLD_STILL:
+      case OK:
+        return R.string.guide_hold_still;
+      case NO_DOCUMENT_DETECTED:
+        return R.string.guide_no_document;
+      case MOVE_LEFT:
+        return R.string.guide_move_left;
+      case MOVE_RIGHT:
+        return R.string.guide_move_right;
+      case MOVE_UP:
+        return R.string.guide_move_up;
+      case MOVE_DOWN:
+        return R.string.guide_move_down;
+      case MOVE_CLOSER:
+      case TOO_FAR:
+        return R.string.guide_move_closer;
+      case MOVE_BACK:
+        return R.string.guide_move_back;
+      case TILT_LEFT:
+        return R.string.guide_tilt_left;
+      case TILT_RIGHT:
+        return R.string.guide_tilt_right;
+      case TILT_FORWARD:
+        return R.string.guide_tilt_forward;
+      case TILT_BACK:
+        return R.string.guide_tilt_back;
+      case ORIENTATION_PORTRAIT_TIP:
+        return R.string.guide_portrait;
+      case ORIENTATION_LANDSCAPE_TIP:
+        return R.string.guide_landscape;
+      default:
+        return 0;
+    }
   }
 
   private boolean isAccessibilityModeEnabled() {

@@ -536,4 +536,22 @@
     <string name="load_from_photos">Fotos (varias a la vez)</string>
     <string name="load_from_files">Archivos (imagen o PDF)</string>
     <string name="photo_import_progress">Foto %1$d de %2$d</string>
+
+    <!-- Escanea: on-screen framing guidance -->
+    <string name="framing_guidance_option">Guía de encuadre en pantalla</string>
+    <string name="guide_ready">Listo, dispara</string>
+    <string name="guide_hold_still">Quieto…</string>
+    <string name="guide_no_document">Apunta al documento</string>
+    <string name="guide_move_left">Muévete a la izquierda</string>
+    <string name="guide_move_right">Muévete a la derecha</string>
+    <string name="guide_move_up">Muévete hacia arriba</string>
+    <string name="guide_move_down">Muévete hacia abajo</string>
+    <string name="guide_move_closer">Acércate</string>
+    <string name="guide_move_back">Aléjate</string>
+    <string name="guide_tilt_left">Inclina a la izquierda</string>
+    <string name="guide_tilt_right">Inclina a la derecha</string>
+    <string name="guide_tilt_forward">Inclina hacia delante</string>
+    <string name="guide_tilt_back">Inclina hacia atrás</string>
+    <string name="guide_portrait">Gira a vertical</string>
+    <string name="guide_landscape">Gira a horizontal</string>
 </resources>

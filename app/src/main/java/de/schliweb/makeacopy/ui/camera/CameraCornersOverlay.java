@@ -107,6 +107,15 @@ public class CameraCornersOverlay extends View {
    *     expects exactly four points. If the input is null or does not contain exactly four points,
    *     the corners will be set to null. Each point represents a corner's coordinates in 2D space.
    */
+  /** Escanea: outline colour for the framing guidance; {@code null} restores the default. */
+  public void setLineColor(@Nullable Integer color) {
+    int c = color != null ? color : Color.rgb(255, 102, 0);
+    if (linePaint.getColor() != c) {
+      linePaint.setColor(c);
+      invalidate();
+    }
+  }
+
   public void setCorners(@Nullable PointF[] pts) {
     if (pts == null || pts.length != 4) {
       this.corners = null;

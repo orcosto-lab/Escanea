@@ -91,6 +91,7 @@ public final class SettingsCatalog {
           bool("manual_focus_enabled", false, Group.CAMERA),
           bool("focus_quality_indicator_enabled", false, Group.CAMERA),
           bool("low_light_prompt_enabled", true, Group.CAMERA),
+          bool("escanea_framing_guidance", true, Group.CAMERA), // Escanea
           // OCR
           str("ocr_language", null, Group.OCR), // language group, e.g. "latin"; null = system
           bool("ocr_auto_rotate_apply_export", false, Group.OCR),

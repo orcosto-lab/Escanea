@@ -537,4 +537,22 @@
     <string name="load_from_photos">Photos (several at once)</string>
     <string name="load_from_files">Files (image or PDF)</string>
     <string name="photo_import_progress">Photo %1$d of %2$d</string>
+
+    <!-- Escanea: on-screen framing guidance -->
+    <string name="framing_guidance_option">On-screen framing guidance</string>
+    <string name="guide_ready">Ready – take the picture</string>
+    <string name="guide_hold_still">Hold still…</string>
+    <string name="guide_no_document">Point at the document</string>
+    <string name="guide_move_left">Move left</string>
+    <string name="guide_move_right">Move right</string>
+    <string name="guide_move_up">Move up</string>
+    <string name="guide_move_down">Move down</string>
+    <string name="guide_move_closer">Move closer</string>
+    <string name="guide_move_back">Move back</string>
+    <string name="guide_tilt_left">Tilt left</string>
+    <string name="guide_tilt_right">Tilt right</string>
+    <string name="guide_tilt_forward">Tilt forward</string>
+    <string name="guide_tilt_back">Tilt back</string>
+    <string name="guide_portrait">Turn to portrait</string>
+    <string name="guide_landscape">Turn to landscape</string>
 </resources>

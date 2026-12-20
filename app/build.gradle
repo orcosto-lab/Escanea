@@ -38,8 +38,8 @@ android {
         applicationId "io.github.orcostolab.escanea"
         minSdk = 29
         targetSdk = 36
-        versionCode 4110102
-        versionName "4.11.1-escanea.2"
+        versionCode 4110103
+        versionName "4.11.1-escanea.3"
 
         // Use default AndroidX test runner
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

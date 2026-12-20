@@ -56,6 +56,9 @@ public class OptionsDialogFragment extends DialogFragment {
   public static final String BUNDLE_MANUAL_FOCUS = "manual_focus_enabled";
   public static final String BUNDLE_FOCUS_QUALITY_INDICATOR = "focus_quality_indicator_enabled";
 
+  /** Escanea: on-screen framing guidance in the normal camera mode. */
+  public static final String BUNDLE_FRAMING_GUIDANCE = "escanea_framing_guidance";
+
   /** Whether the camera may ask to turn on the flashlight in low light. Default: yes. */
   public static final String BUNDLE_LOW_LIGHT_PROMPT = "low_light_prompt_enabled";
 
@@ -533,6 +536,7 @@ public class OptionsDialogFragment extends DialogFragment {
     CheckBox cbExposure = view.findViewById(R.id.dialog_checkbox_exposure_compensation);
     CheckBox cbManualFocus = view.findViewById(R.id.dialog_checkbox_manual_focus);
     CheckBox cbFocusQuality = view.findViewById(R.id.dialog_checkbox_focus_quality);
+    CheckBox cbFramingGuidance = view.findViewById(R.id.dialog_checkbox_framing_guidance);
     CheckBox cbLowLightPrompt = view.findViewById(R.id.dialog_checkbox_low_light_prompt);
     // Auto‑Capture/Auto‑Torch options removed to keep it simple
 
@@ -556,6 +560,9 @@ public class OptionsDialogFragment extends DialogFragment {
     if (cbExposure != null) cbExposure.setChecked(exposureEnabled);
     if (cbManualFocus != null) cbManualFocus.setChecked(manualFocusEnabled);
     if (cbLowLightPrompt != null) cbLowLightPrompt.setChecked(lowLightPromptEnabled);
+    if (cbFramingGuidance != null) {
+      cbFramingGuidance.setChecked(prefs.getBoolean(BUNDLE_FRAMING_GUIDANCE, true));
+    }
     if (cbFocusQuality != null) {
       // The setting is only offered while the build-time feature flag is enabled.
       if (de.schliweb.makeacopy.utils.infra.FeatureFlags.isFocusQualityIndicatorEnabled()) {
@@ -621,6 +628,7 @@ public class OptionsDialogFragment extends DialogFragment {
           boolean manualFocus = cbManualFocus != null && cbManualFocus.isChecked();
           boolean focusQuality = cbFocusQuality != null && cbFocusQuality.isChecked();
           boolean lowLightPrompt = cbLowLightPrompt == null || cbLowLightPrompt.isChecked();
+          boolean framingGuidance = cbFramingGuidance == null || cbFramingGuidance.isChecked();
           // No extra A11y options persisted
 
           prefs
@@ -635,6 +643,7 @@ public class OptionsDialogFragment extends DialogFragment {
               .putBoolean(BUNDLE_MANUAL_FOCUS, manualFocus)
               .putBoolean(BUNDLE_FOCUS_QUALITY_INDICATOR, focusQuality)
               .putBoolean(BUNDLE_LOW_LIGHT_PROMPT, lowLightPrompt)
+              .putBoolean(BUNDLE_FRAMING_GUIDANCE, framingGuidance)
               .putBoolean(ScreenProtection.KEY, protectScreen)
               .apply();
           // Takes effect at once, not only after the next start
