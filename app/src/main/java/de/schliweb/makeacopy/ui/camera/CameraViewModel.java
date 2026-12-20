@@ -130,9 +130,29 @@ public class CameraViewModel extends BaseViewModel {
     return importQueueTotal;
   }
 
+  /**
+   * Escanea: puts {@code uris} at the front of the import queue, in order (the halves of a split
+   * book spread: left, then right). They are marked as book halves, so they are not split again.
+   */
+  public void prependBookHalves(java.util.List<Uri> uris) {
+    if (uris == null || uris.isEmpty()) return;
+    int pending = importQueue.size();
+    for (int i = uris.size() - 1; i >= 0; i--) importQueue.addFirst(uris.get(i));
+    bookHalves.addAll(uris);
+    importQueueTotal = (pending == 0) ? uris.size() : importQueueTotal + uris.size();
+  }
+
+  /** Escanea: true when {@code uri} is one half of a split book spread. */
+  public boolean isBookHalf(Uri uri) {
+    return uri != null && bookHalves.contains(uri);
+  }
+
+  private final java.util.Set<Uri> bookHalves = new java.util.HashSet<>();
+
   public void clearImportQueue() {
     importQueue.clear();
     importQueueTotal = 0;
+    bookHalves.clear();
   }
 
   /**

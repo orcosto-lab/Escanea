@@ -94,19 +94,55 @@ public final class BookSplitDialog {
     dialog.show();
   }
 
-  /** Cuts the spread at {@code fraction} of its upright width; both pages keep the stored turn. */
+  /** Cuts the spread at {@code fraction} of its upright width into upright left and right pages. */
   @NonNull
   static Bitmap[] split(@NonNull Bitmap cropped, int deg, double fraction) {
     Bitmap up = upright(cropped, deg);
     int x = BookSplit.cutColumn(fraction, up.getWidth());
     Bitmap left = Bitmap.createBitmap(up, 0, 0, x, up.getHeight());
     Bitmap right = Bitmap.createBitmap(up, x, 0, up.getWidth() - x, up.getHeight());
-    Bitmap l = rotate(left, (360 - deg) % 360);
-    Bitmap r = rotate(right, (360 - deg) % 360);
-    if (l != left) left.recycle();
-    if (r != right) right.recycle();
     if (up != cropped) up.recycle();
-    return new Bitmap[] {l, r};
+    return new Bitmap[] {left, right};
+  }
+
+  /** Folder in the cache for the saved halves; files older than a day are removed. */
+  private static final String HALVES_DIR = "book_halves";
+
+  private static final long HALVES_MAX_AGE_MS = 24L * 60 * 60 * 1000;
+
+  /**
+   * Saves the halves as JPEG files in the app cache, for the import queue. Runs off the main
+   * thread.
+   *
+   * @return their file URIs, left first, or {@code null} when saving failed
+   */
+  @Nullable
+  static java.util.List<android.net.Uri> saveHalves(@NonNull Context app, @NonNull Bitmap[] pages) {
+    java.io.File dir = new java.io.File(app.getCacheDir(), HALVES_DIR);
+    if (!dir.isDirectory() && !dir.mkdirs()) return null;
+    java.io.File[] old = dir.listFiles();
+    long now = System.currentTimeMillis();
+    if (old != null) {
+      for (java.io.File f : old) {
+        if (now - f.lastModified() > HALVES_MAX_AGE_MS && !f.delete()) {
+          Log.w(TAG, "could not delete " + f.getName());
+        }
+      }
+    }
+    String base = java.util.UUID.randomUUID().toString();
+    java.util.List<android.net.Uri> uris = new java.util.ArrayList<>();
+    String[] side = {"L", "R"};
+    for (int i = 0; i < pages.length; i++) {
+      java.io.File f = new java.io.File(dir, base + "_" + side[Math.min(i, 1)] + i + ".jpg");
+      try (java.io.FileOutputStream out = new java.io.FileOutputStream(f)) {
+        if (!pages[i].compress(Bitmap.CompressFormat.JPEG, 95, out)) return null;
+      } catch (java.io.IOException | RuntimeException e) {
+        Log.w(TAG, "saving half failed", e);
+        return null;
+      }
+      uris.add(android.net.Uri.fromFile(f));
+    }
+    return uris;
   }
 
   private static double detectGutter(Bitmap shown) {

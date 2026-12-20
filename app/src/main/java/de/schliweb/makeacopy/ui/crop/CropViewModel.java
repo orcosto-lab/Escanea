@@ -313,20 +313,4 @@ public class CropViewModel extends BaseViewModel {
     this.lastFreshPageBitmapFromReEdit = true;
   }
 
-  /**
-   * Escanea: right-hand page of a book spread split at the crop step. The export screen adds it as
-   * the next page of the document right after the left-hand one, then clears it.
-   */
-  private Bitmap pendingBookSecondPage;
-
-  public synchronized void setPendingBookSecondPage(Bitmap bmp) {
-    this.pendingBookSecondPage = bmp;
-  }
-
-  /** Returns the pending right-hand page and clears it, or {@code null}. */
-  public synchronized Bitmap takePendingBookSecondPage() {
-    Bitmap b = pendingBookSecondPage;
-    pendingBookSecondPage = null;
-    return b;
-  }
 }

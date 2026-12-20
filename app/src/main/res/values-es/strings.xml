@@ -594,4 +594,5 @@
     <string name="book_split_hint">Arrastra la línea hasta el lomo del libro.</string>
     <string name="book_split_do">Separar en 2 páginas</string>
     <string name="book_split_keep">Dejar en una página</string>
+    <string name="book_split_failed">No se pudieron separar las páginas; se guarda como una sola.</string>
 </resources>

@@ -407,6 +407,16 @@ public class CropFragment extends Fragment {
     binding.trapezoidSelection.setPreCroppedHint(
         cameraViewModel != null && cameraViewModel.isImageSourceImported());
     binding.trapezoidSelection.setImageBitmap(safe);
+    // Escanea: a book half is already cropped; start from the whole half instead of detecting
+    if (!isReEdit() && isCurrentBookHalf()) {
+      binding.trapezoidSelection.setCornersFromImageCoordinates(
+          new de.schliweb.makeacopy.utils.geom.Point[] {
+            new de.schliweb.makeacopy.utils.geom.Point(0, 0),
+            new de.schliweb.makeacopy.utils.geom.Point(safe.getWidth(), 0),
+            new de.schliweb.makeacopy.utils.geom.Point(safe.getWidth(), safe.getHeight()),
+            new de.schliweb.makeacopy.utils.geom.Point(0, safe.getHeight())
+          });
+    }
 
     if (isReEdit()) {
       if (!restoreReEditShape()) return;
@@ -1012,9 +1022,7 @@ public class CropFragment extends Fragment {
     } else {
       Double ratio = CropPrefsHelper.resolveActiveRatio(requireContext());
       // Escanea: in book mode the preset is the size of one page; the spread holds two of them
-      if (ratio != null
-          && BookSplit.isEnabled(requireContext())
-          && !Boolean.TRUE.equals(cropViewModel.isCameFromExport().getValue())) {
+      if (ratio != null && isBookSpreadCrop()) {
         ratio = BookSplit.spreadRatio(ratio);
       }
       if (ratio == null) {
@@ -1103,10 +1111,8 @@ public class CropFragment extends Fragment {
     } catch (Throwable t) {
       android.util.Log.w(TAG, LP + "performCrop: persisting accepted corners failed: " + t);
     }
-    // Escanea: book mode splits the spread first (not when re-editing a page from Export)
-    cropViewModel.setPendingBookSecondPage(null);
-    boolean reEdit = Boolean.TRUE.equals(cropViewModel.isCameFromExport().getValue());
-    if (!reEdit && BookSplit.isEnabled(requireContext())) {
+    // Escanea: book mode splits the spread first (not a half again, not a re-edit from Export)
+    if (isBookSpreadCrop()) {
       Integer ur = cropViewModel.getUserRotationDegrees().getValue();
       final Bitmap spread = croppedBitmap;
       BookSplitDialog.show(
@@ -1114,10 +1120,9 @@ public class CropFragment extends Fragment {
           spread,
           ur == null ? 0 : ur,
           pages -> {
-            if (cropViewModel == null) return;
+            if (!isAdded() || cropViewModel == null) return;
             if (pages != null) {
-              cropViewModel.setPendingBookSecondPage(pages[1]);
-              finishCrop(pages[0]);
+              importBookHalves(pages, spread);
             } else {
               finishCrop(spread);
             }
@@ -1125,6 +1130,68 @@ public class CropFragment extends Fragment {
       return;
     }
     finishCrop(croppedBitmap);
+  }
+
+  /** Escanea: the image being cropped is one half of a split book spread. */
+  private boolean isCurrentBookHalf() {
+    return cameraViewModel != null
+        && cameraViewModel.isBookHalf(cameraViewModel.getImageUri().getValue());
+  }
+
+  /** Escanea: this crop is a whole book spread that gets split afterwards. */
+  private boolean isBookSpreadCrop() {
+    return BookSplit.isEnabled(requireContext())
+        && !Boolean.TRUE.equals(cropViewModel.isCameFromExport().getValue())
+        && !isCurrentBookHalf();
+  }
+
+  /**
+   * Escanea: saves both upright halves and queues them, left first, like photos picked together:
+   * each half goes through its own crop, OCR and export, as the next pages of the document.
+   */
+  private void importBookHalves(Bitmap[] pages, Bitmap spread) {
+    final android.content.Context app = requireContext().getApplicationContext();
+    new Thread(
+            () -> {
+              java.util.List<android.net.Uri> uris = BookSplitDialog.saveHalves(app, pages);
+              for (Bitmap b : pages) if (b != null && !b.isRecycled()) b.recycle();
+              android.view.View root = getView();
+              if (root == null) return;
+              root.post(
+                  () -> {
+                    if (!isAdded() || binding == null) return;
+                    if (uris == null) {
+                      // Keep the spread as one page rather than losing the crop
+                      UIUtils.showToast(
+                          requireContext(),
+                          getString(R.string.book_split_failed),
+                          android.widget.Toast.LENGTH_LONG);
+                      finishCrop(spread);
+                      return;
+                    }
+                    cameraViewModel.prependBookHalves(uris);
+                    restartFromCameraForQueue();
+                  });
+            },
+            "book-halves")
+        .start();
+  }
+
+  /** Escanea: back to the camera, which imports the next queued photo at once. */
+  private void restartFromCameraForQueue() {
+    try {
+      cropViewModel.setImageCropped(false);
+      cropViewModel.setUserRotationDegrees(0);
+      cropViewModel.setCaptureRotationDegrees(0);
+      cameraViewModel.setImageUri(null);
+      cameraViewModel.setImagePath(null);
+    } catch (Throwable ignored) {
+      // Best-effort; failure is non-critical
+    }
+    setExitTransition(null);
+    NavOptions navOptions =
+        new NavOptions.Builder().setPopUpTo(R.id.navigation_camera, true).build();
+    Navigation.findNavController(requireView()).navigate(R.id.navigation_camera, null, navOptions);
   }
 
   private void finishCrop(Bitmap croppedBitmap) {
