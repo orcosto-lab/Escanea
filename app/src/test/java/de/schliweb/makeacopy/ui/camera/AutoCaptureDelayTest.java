@@ -22,9 +22,22 @@ public class AutoCaptureDelayTest {
 
   @Test
   public void snap_mapsOtherValuesToTheClosest() {
-    assertEquals(1000, AutoCaptureDelay.snap(0));
-    assertEquals(2000, AutoCaptureDelay.snap(1600));
-    assertEquals(5000, AutoCaptureDelay.snap(60000));
+    assertEquals(0, AutoCaptureDelay.snap(-200));
+    assertEquals(1500, AutoCaptureDelay.snap(1600));
+    assertEquals(3000, AutoCaptureDelay.snap(60000));
+  }
+
+  @Test
+  public void formatSeconds_halfSteps() {
+    java.util.Locale prev = java.util.Locale.getDefault();
+    try {
+      java.util.Locale.setDefault(java.util.Locale.US);
+      assertEquals("0", AutoCaptureDelay.formatSeconds(0));
+      assertEquals("1.5", AutoCaptureDelay.formatSeconds(1500));
+      assertEquals("3", AutoCaptureDelay.formatSeconds(3000));
+    } finally {
+      java.util.Locale.setDefault(prev);
+    }
   }
 
   @Test

@@ -14,14 +14,14 @@ import androidx.annotation.Nullable;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import de.schliweb.makeacopy.R;
 
-/** Escanea: the configurable countdown of the auto-capture (1, 2, 3 or 5 seconds). */
+/** Escanea: the configurable countdown of the auto-capture (0 to 3 s in half seconds). */
 public final class AutoCaptureDelay {
 
   /** Preference key in "export_options". */
   public static final String KEY = "escanea_auto_capture_delay_ms";
 
   /** Offered countdowns in milliseconds. */
-  public static final int[] CHOICES_MS = {1000, 2000, 3000, 5000};
+  public static final int[] CHOICES_MS = {0, 500, 1000, 1500, 2000, 2500, 3000};
 
   public static final int DEFAULT_MS = 2000;
 
@@ -49,9 +49,17 @@ public final class AutoCaptureDelay {
     return best;
   }
 
-  /** Label such as "2 s". */
+  /** Label such as "1,5 s" (decimal separator of the device language). */
   public static String label(Context ctx, int ms) {
-    return ctx.getString(R.string.auto_capture_delay_value, ms / 1000);
+    return ctx.getString(R.string.auto_capture_delay_value, formatSeconds(ms));
+  }
+
+  /** Seconds with at most one decimal: 0, 0.5, 1, 1.5 … in the default locale. */
+  static String formatSeconds(int ms) {
+    java.text.NumberFormat nf = java.text.NumberFormat.getNumberInstance();
+    nf.setMinimumFractionDigits(0);
+    nf.setMaximumFractionDigits(1);
+    return nf.format(ms / 1000.0);
   }
 
   /** Shows the single-choice picker; stores the choice and runs {@code onChanged}. */
