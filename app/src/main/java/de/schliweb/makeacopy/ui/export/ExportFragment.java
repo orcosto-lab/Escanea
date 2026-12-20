@@ -3534,7 +3534,12 @@ public class ExportFragment extends Fragment {
    */
   private void setShareButtonsEnabled(boolean enabled) {
     if (binding != null) {
-      if (binding.buttonShareSmall != null) binding.buttonShareSmall.setEnabled(enabled);
+      if (binding.buttonShareSmall != null) {
+        // Escanea: stay tappable so shareDocument() can explain why nothing is shared yet;
+        // dim the icon while there is no exported document.
+        binding.buttonShareSmall.setEnabled(true);
+        binding.buttonShareSmall.setAlpha(enabled ? 1f : 0.38f);
+      }
     }
   }
 

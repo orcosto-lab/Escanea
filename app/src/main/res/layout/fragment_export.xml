@@ -284,7 +284,7 @@
                 android:contentDescription="@string/btn_share"
                 android:src="@drawable/ic_share"
                 app:tint="?attr/colorControlNormal"
-                android:enabled="false"
+                android:alpha="0.38"
                 android:minWidth="48dp"
                 android:minHeight="48dp"
                 app:tooltipText="@string/btn_share"

@@ -277,9 +277,7 @@
     <string name="error_during_zip_export_with_reason">Error durante la exportación ZIP: %1$s</string>
     <string name="ocr_text_exported_as_txt">Texto OCR exportado como TXT</string>
     <string name="error_exporting_ocr_text_with_reason">Error al exportar el texto OCR: %1$s</string>
-    <string name="no_document_to_share_export_first">No hay documento disponible para compartir. Exporta un documento
-        primero.
-    </string>
+    <string name="no_document_to_share_export_first">Exporta primero el documento</string>
     <string name="error_sharing_document_with_reason">Error al compartir el documento: %1$s</string>
     <string name="feature_scan_library_disabled">La función de biblioteca de escaneos está desactivada</string>
     <string name="navigation_failed">Error de navegación</string>
