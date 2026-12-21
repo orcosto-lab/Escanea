@@ -506,6 +506,8 @@ public class OCRFragment extends Fragment {
     ocrOff = false;
     // Escanea: picking a language runs OCR at once (unless that result is already there).
     if (wasOff || !processed || changed) {
+      // A run with the previous language is dropped; performOCR starts the new one when it ends
+      if (ocrJobActive.get()) ocrCancelled.set(true);
       ocrViewModel.resetForNewImage();
       performOCR();
     } else {

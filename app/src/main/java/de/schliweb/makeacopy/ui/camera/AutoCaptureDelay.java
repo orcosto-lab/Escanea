@@ -14,6 +14,7 @@ import androidx.annotation.Nullable;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import de.schliweb.makeacopy.R;
 import de.schliweb.makeacopy.settings.SettingsCatalog;
+import de.schliweb.makeacopy.utils.ui.DialogUtils;
 
 /** Escanea: the configurable countdown of the auto-capture (0 to 3 s in half seconds). */
 public final class AutoCaptureDelay {
@@ -78,20 +79,24 @@ public final class AutoCaptureDelay {
       labels[i] = label(ctx, CHOICES_MS[i]);
       if (CHOICES_MS[i] == current) checked = i;
     }
-    new MaterialAlertDialogBuilder(ctx)
-        .setTitle(R.string.auto_capture_delay_label)
-        .setSingleChoiceItems(
-            labels,
-            checked,
-            (d, which) -> {
-              ctx.getSharedPreferences(SettingsCatalog.PREFS_MAIN, Context.MODE_PRIVATE)
-                  .edit()
-                  .putInt(KEY, CHOICES_MS[which])
-                  .apply();
-              d.dismiss();
-              if (onChanged != null) onChanged.run();
-            })
-        .setNegativeButton(android.R.string.cancel, null)
-        .show();
+    final androidx.appcompat.app.AlertDialog dialog =
+        new MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.auto_capture_delay_label)
+            .setSingleChoiceItems(
+                labels,
+                checked,
+                (d, which) -> {
+                  ctx.getSharedPreferences(SettingsCatalog.PREFS_MAIN, Context.MODE_PRIVATE)
+                      .edit()
+                      .putInt(KEY, CHOICES_MS[which])
+                      .apply();
+                  d.dismiss();
+                  if (onChanged != null) onChanged.run();
+                })
+            .setNegativeButton(android.R.string.cancel, null)
+            .create();
+    dialog.setOnShowListener(
+        d -> DialogUtils.improveAlertDialogButtonContrastForNight(dialog, ctx));
+    dialog.show();
   }
 }

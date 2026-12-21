@@ -79,4 +79,41 @@ public class BookSplitTest {
     }
     assertEquals(150.5 / 320, BookSplit.findHorizontalGutter(px, w, h), 0.01);
   }
+
+  /** Turns a stored point (x, y) clockwise by deg, as the upright image shows it. */
+  private static int[] upright(int w, int h, int deg, int x, int y) {
+    switch (deg) {
+      case 90:
+        return new int[] {h - 1 - y, x};
+      case 180:
+        return new int[] {w - 1 - x, h - 1 - y};
+      case 270:
+        return new int[] {y, w - 1 - x};
+      default:
+        return new int[] {x, y};
+    }
+  }
+
+  @Test
+  public void sourceRect_matchesTheUprightRectangle() {
+    int w = 40;
+    int h = 30;
+    for (int deg : new int[] {0, 90, 180, 270}) {
+      int uw = (deg % 180 == 0) ? w : h;
+      int uh = (deg % 180 == 0) ? h : w;
+      int ux0 = 3, uy0 = 5, ux1 = uw / 2, uy1 = uh - 2;
+      int[] r = BookSplit.sourceRect(w, h, deg, ux0, uy0, ux1, uy1);
+      int inside = 0;
+      for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+          boolean inSrc = x >= r[0] && x < r[2] && y >= r[1] && y < r[3];
+          int[] u = upright(w, h, deg, x, y);
+          boolean inUp = u[0] >= ux0 && u[0] < ux1 && u[1] >= uy0 && u[1] < uy1;
+          assertEquals("deg " + deg + " at " + x + "," + y, inUp, inSrc);
+          if (inSrc) inside++;
+        }
+      }
+      assertEquals((ux1 - ux0) * (uy1 - uy0), inside);
+    }
+  }
 }

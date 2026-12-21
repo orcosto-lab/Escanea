@@ -75,7 +75,7 @@ public final class SizePresetStore {
 
   /**
    * The active preset. Without an Escanea choice yet, it follows the crop aspect ratio picked
-   * before (A4, A5, …); an old custom ratio has no size, so it maps to automatic.
+   * before (A4, A5, …); an old custom ratio has no size, so it is switched to automatic.
    */
   @NonNull
   public static SizePreset getActive(@NonNull Context ctx) {
@@ -94,6 +94,10 @@ public final class SizePresetStore {
         return SizePreset.LETTER;
       case LEGAL:
         return SizePreset.LEGAL;
+      case CUSTOM:
+        // An old custom ratio has no paper size: switch the crop to automatic as the button says
+        setActive(ctx, SizePreset.AUTO);
+        return SizePreset.AUTO;
       default:
         return SizePreset.AUTO;
     }

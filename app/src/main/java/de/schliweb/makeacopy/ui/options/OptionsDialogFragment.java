@@ -30,6 +30,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import de.schliweb.makeacopy.BuildConfig;
 import de.schliweb.makeacopy.R;
 import de.schliweb.makeacopy.ui.DocumentActivity;
+import de.schliweb.makeacopy.ui.camera.AutoCaptureDelay;
 import de.schliweb.makeacopy.ui.export.ExportOptionsPanel;
 import de.schliweb.makeacopy.ui.library.LibraryOptionsPanel;
 import de.schliweb.makeacopy.ui.ocr.OcrOptionsPanel;
@@ -599,17 +600,13 @@ public class OptionsDialogFragment extends DialogFragment {
     View delayRow = view.findViewById(R.id.row_auto_capture_delay);
     TextView delayValue = view.findViewById(R.id.text_auto_capture_delay_value);
     if (delayRow != null && delayValue != null) {
-      delayValue.setText(
-          de.schliweb.makeacopy.ui.camera.AutoCaptureDelay.label(
-              ctx, de.schliweb.makeacopy.ui.camera.AutoCaptureDelay.get(ctx)));
+      delayValue.setText(AutoCaptureDelay.label(ctx, AutoCaptureDelay.get(ctx)));
       delayRow.setOnClickListener(
           v ->
-              de.schliweb.makeacopy.ui.camera.AutoCaptureDelay.showPicker(
+              AutoCaptureDelay.showPicker(
                   ctx,
                   () ->
-                      delayValue.setText(
-                          de.schliweb.makeacopy.ui.camera.AutoCaptureDelay.label(
-                              ctx, de.schliweb.makeacopy.ui.camera.AutoCaptureDelay.get(ctx)))));
+                      delayValue.setText(AutoCaptureDelay.label(ctx, AutoCaptureDelay.get(ctx)))));
     }
 
     // App language row: shows the current choice and opens the picker

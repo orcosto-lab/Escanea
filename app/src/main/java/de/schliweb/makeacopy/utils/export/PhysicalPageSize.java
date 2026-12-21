@@ -13,6 +13,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import de.schliweb.makeacopy.utils.infra.PagePrefs;
 import java.util.Locale;
 
 /**
@@ -69,7 +70,7 @@ public final class PhysicalPageSize {
   }
 
   private static SharedPreferences store(@NonNull Context ctx) {
-    return ctx.getApplicationContext().getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE);
+    return PagePrefs.open(ctx, STORE_FILE);
   }
 
   /** Records the page's physical size; {@code null} removes it (the page fits its image). */
@@ -88,20 +89,8 @@ public final class PhysicalPageSize {
     return decode(store(ctx).getString(pageId, null));
   }
 
-  /**
-   * Forgets every page not in {@code keep}, so the store does not grow with each scan. Call it off
-   * the main thread.
-   */
+  /** Forgets the sizes of pages not in {@code keep}. Call it off the main thread. */
   public static void retainOnly(@NonNull Context ctx, @NonNull java.util.Set<String> keep) {
-    SharedPreferences s = store(ctx);
-    SharedPreferences.Editor e = s.edit();
-    boolean changed = false;
-    for (String id : s.getAll().keySet()) {
-      if (!keep.contains(id)) {
-        e.remove(id);
-        changed = true;
-      }
-    }
-    if (changed) e.apply();
+    PagePrefs.retainOnly(store(ctx), keep);
   }
 }

@@ -109,6 +109,7 @@ public final class SettingsCatalog {
           // Output colour of PDF and JPEG: GRAYSCALE, ROBUST, CLASSIC; null = colour
           str("pdf_bw_mode", null, Group.EXPORT),
           str("escanea_last_filter", null, Group.EXPORT), // Escanea: PageFilter new pages take
+          str("escanea_last_filter_options", null, Group.EXPORT), // Escanea: options then in use
           str("page_format", "FIT_TO_IMAGE", Group.EXPORT), // PageFormat
           str("pdf_preset", null, Group.EXPORT), // PdfQualityPreset; null = by page count
           bool("inbox_enabled", false, Group.EXPORT), // behind FeatureFlags.isInboxModeEnabled

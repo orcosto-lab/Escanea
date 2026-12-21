@@ -84,7 +84,8 @@ public final class ImageAdjust {
     return new int[] {lo, hi};
   }
 
-  static int luma(int c) {
+  /** Luma (0..255) of an ARGB colour, Rec. 601 weights. */
+  public static int luma(int c) {
     return (((c >> 16) & 0xFF) * 299 + ((c >> 8) & 0xFF) * 587 + (c & 0xFF) * 114) / 1000;
   }
 

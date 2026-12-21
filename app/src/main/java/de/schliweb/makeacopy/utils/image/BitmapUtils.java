@@ -266,26 +266,6 @@ public final class BitmapUtils {
    * @return A processed bitmap reflecting the user preferences for preview. Returns the original
    *     bitmap if processing fails or no modifications are required.
    */
-  /**
-   * Escanea: the preview of a page with its own filter: its adjustments first, then its cleanup and
-   * colour, as the export does. {@code null} falls back to the export options.
-   */
-  public static Bitmap processForPreview(Bitmap source, Context ctx, PageFilter filter) {
-    if (filter == null) return processForPreview(source, ctx);
-    if (source == null) return null;
-    try {
-      if (filter.hasAdjustments()) {
-        Bitmap work = CleanedPreviewCache.capped(ensureDisplaySafe(source));
-        Bitmap adjusted = ImageAdjust.apply(work, filter);
-        return previewFor(adjusted, null, filter.cleanupMode(), filter.toGray(), filter.toBw());
-      }
-      CleanedPreviewCache.PageRef page = CleanedPreviewCache.pageOf(source);
-      return previewFor(source, page, filter.cleanupMode(), filter.toGray(), filter.toBw());
-    } catch (Throwable ignore) {
-      return ensureDisplaySafe(source);
-    }
-  }
-
   public static Bitmap processForPreview(Bitmap source, Context ctx) {
     if (source == null || ctx == null) return source;
     try {
@@ -305,6 +285,54 @@ public final class BitmapUtils {
       // Still display-safe: the caller puts the result on screen.
       return ensureDisplaySafe(source);
     }
+  }
+
+  /**
+   * Escanea: the preview of a page with its own filter: its adjustments first, then its cleanup and
+   * colour, as the export does. {@code null} falls back to the export options. The adjusted image
+   * is kept for the same page and adjustments, so changing only the colour or cleanup reuses it and
+   * the cleaned preview cache.
+   */
+  public static Bitmap processForPreview(Bitmap source, Context ctx, PageFilter filter) {
+    if (filter == null) return processForPreview(source, ctx);
+    if (source == null) return null;
+    try {
+      if (filter.hasAdjustments()) {
+        Bitmap adjusted = adjustedPreview(source, filter);
+        return previewFor(adjusted, null, filter.cleanupMode(), filter.toGray(), filter.toBw());
+      }
+      CleanedPreviewCache.PageRef page = CleanedPreviewCache.pageOf(source);
+      return previewFor(source, page, filter.cleanupMode(), filter.toGray(), filter.toBw());
+    } catch (Throwable ignore) {
+      return ensureDisplaySafe(source);
+    }
+  }
+
+  private static java.lang.ref.WeakReference<Bitmap> adjustedSource;
+  private static String adjustedKey;
+  private static Bitmap adjustedBitmap;
+
+  /** Escanea: the preview-sized {@code source} with {@code filter}'s adjustments, cached. */
+  private static synchronized Bitmap adjustedPreview(Bitmap source, PageFilter filter) {
+    // Only the vivid colour boost and the adjustments change the adjusted image
+    String key =
+        filter
+            .withKind(
+                filter.kind() == PageFilter.Kind.VIVID
+                    ? PageFilter.Kind.VIVID
+                    : PageFilter.Kind.ORIGINAL)
+            .encode();
+    if (adjustedBitmap != null
+        && adjustedSource != null
+        && adjustedSource.get() == source
+        && key.equals(adjustedKey)) {
+      return adjustedBitmap;
+    }
+    Bitmap work = CleanedPreviewCache.capped(ensureDisplaySafe(source));
+    adjustedBitmap = ImageAdjust.apply(work, filter);
+    adjustedSource = new java.lang.ref.WeakReference<>(source);
+    adjustedKey = key;
+    return adjustedBitmap;
   }
 
   /**

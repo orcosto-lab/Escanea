@@ -15,6 +15,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.hardware.Sensor;
@@ -63,6 +64,7 @@ import de.schliweb.makeacopy.R;
 import de.schliweb.makeacopy.databinding.FragmentCameraBinding;
 import de.schliweb.makeacopy.framing.*;
 import de.schliweb.makeacopy.settings.SettingsCatalog;
+import de.schliweb.makeacopy.ui.crop.BookSplit;
 import de.schliweb.makeacopy.ui.crop.CropViewModel;
 import de.schliweb.makeacopy.ui.crop.SizePresetDialog;
 import de.schliweb.makeacopy.ui.export.ExportPrefsHelper;
@@ -419,6 +421,8 @@ public class CameraFragment extends Fragment implements SensorEventListener {
                 })
             .setNegativeButton(android.R.string.cancel, null)
             .create();
+    dlg.setOnShowListener(
+        d -> DialogUtils.improveAlertDialogButtonContrastForNight(dlg, requireContext()));
     dlg.show();
   }
 
@@ -631,6 +635,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
       applyCameraOptionsToLivePreview(analysisPref, exposurePref, manualFocusPref);
     }
     // Escanea: the dialog may have changed the auto-capture switch, its countdown or book mode
+    refreshEscaneaPrefs();
     updateAutoCaptureButton();
     updateBookSplitButton();
   }
@@ -890,6 +895,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
   @Override
   public void onResume() {
     super.onResume();
+    refreshEscaneaPrefs(); // Escanea
     Log.i(TAG, "onResume: registering listeners (lightSensor=" + hasLightSensor + ")");
     if (hasLightSensor && sensorManager != null && lightSensor != null) {
       sensorManager.registerListener(this, lightSensor, SensorManager.SENSOR_DELAY_NORMAL);
@@ -2022,6 +2028,8 @@ public class CameraFragment extends Fragment implements SensorEventListener {
       Log.d(TAG, "captureImage: not attached");
       return;
     }
+    // Escanea: a new camera shot ends any multi-photo pick still waiting in the queue
+    if (cameraViewModel != null) cameraViewModel.clearImportQueue();
     if (imageCapture == null) {
       Log.e(TAG, "captureImage: ImageCapture null");
       UIUtils.showToast(
@@ -3368,10 +3376,11 @@ public class CameraFragment extends Fragment implements SensorEventListener {
 
       smoothOverlayCorners(viewPts);
       // Escanea: on-screen guidance from the same state machine as the accessibility mode
-      final VisualGuidance.Display guide = guidanceOn ? computeVisualGuidance() : null;
       A11yStateMachine smNow = a11yStateMachine;
-      final A11yStateMachine.State autoState =
-          (autoOn && smNow != null) ? smNow.getDebugInfo().state : null;
+      final A11yStateMachine.DebugInfo smInfo =
+          (smNow != null && (guidanceOn || autoOn)) ? smNow.getDebugInfo() : null;
+      final VisualGuidance.Display guide = guidanceOn ? computeVisualGuidance(smInfo) : null;
+      final A11yStateMachine.State autoState = (autoOn && smInfo != null) ? smInfo.state : null;
 
       // Use FramingEngine quality (0..1) instead of det.score() which is always 0.0 for DocQuad
       double rawScore = (framing.result() != null) ? framing.result().quality : 0.0;
@@ -3990,16 +3999,31 @@ public class CameraFragment extends Fragment implements SensorEventListener {
   /** Start of the running countdown, 0 when none runs. */
   private long autoCaptureCountdownStart = 0L;
 
-  private boolean isAutoCaptureEnabled() {
+  // The camera reads these every analysed frame, so they are kept here rather than read from the
+  // preferences each time; refreshEscaneaPrefs() reloads them whenever they may have changed.
+  private volatile boolean autoCaptureOn = false;
+  private volatile boolean framingGuidanceOn = true;
+  private volatile long autoCaptureDelayMs = AutoCaptureDelay.DEFAULT_MS;
+
+  /** Reloads the auto-capture and guidance settings (screen start, options dialog, toggles). */
+  private void refreshEscaneaPrefs() {
     Context ctx = getContext();
-    if (ctx == null) return false;
-    return ctx.getSharedPreferences(SettingsCatalog.PREFS_MAIN, Context.MODE_PRIVATE)
-        .getBoolean(OptionsDialogFragment.BUNDLE_AUTO_CAPTURE, false);
+    if (ctx == null) return;
+    android.content.SharedPreferences p =
+        ctx.getSharedPreferences(SettingsCatalog.PREFS_MAIN, Context.MODE_PRIVATE);
+    autoCaptureOn = p.getBoolean(OptionsDialogFragment.BUNDLE_AUTO_CAPTURE, false);
+    framingGuidanceOn = p.getBoolean(OptionsDialogFragment.BUNDLE_FRAMING_GUIDANCE, true);
+    autoCaptureDelayMs = AutoCaptureDelay.get(ctx);
+  }
+
+  private boolean isAutoCaptureEnabled() {
+    return autoCaptureOn;
   }
 
   /** Sets up the AUTO toggle on the camera screen. */
   private void setupAutoCaptureButton() {
     if (binding == null) return;
+    refreshEscaneaPrefs();
     autoCaptureArmed = true;
     autoCaptureCountdownStart = 0L;
     updateAutoCaptureButton();
@@ -4012,6 +4036,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
               .edit()
               .putBoolean(OptionsDialogFragment.BUNDLE_AUTO_CAPTURE, on)
               .apply();
+          autoCaptureOn = on;
           autoCaptureArmed = true;
           cancelAutoCaptureCountdown();
           updateAutoCaptureButton();
@@ -4034,8 +4059,8 @@ public class CameraFragment extends Fragment implements SensorEventListener {
         v -> {
           Context ctx = getContext();
           if (ctx == null) return;
-          boolean on = !de.schliweb.makeacopy.ui.crop.BookSplit.isEnabled(ctx);
-          de.schliweb.makeacopy.ui.crop.BookSplit.setEnabled(ctx, on);
+          boolean on = !BookSplit.isEnabled(ctx);
+          BookSplit.setEnabled(ctx, on);
           updateBookSplitButton();
           UIUtils.showToast(
               ctx, on ? R.string.book_split_on : R.string.book_split_off, Toast.LENGTH_SHORT);
@@ -4056,12 +4081,12 @@ public class CameraFragment extends Fragment implements SensorEventListener {
   private void updateAutoCaptureButton() {
     if (binding == null || getContext() == null) return;
     boolean on = isAutoCaptureEnabled();
-    binding.buttonAutoCapture.setAlpha(on ? 1f : 0.45f);
+    binding.buttonAutoCapture.setAlpha(on ? 1f : ALPHA_DIMMED);
     binding.buttonAutoCapture.setContentDescription(
         getString(on ? R.string.auto_capture_on : R.string.auto_capture_off));
     String delay = AutoCaptureDelay.label(requireContext(), AutoCaptureDelay.get(requireContext()));
     binding.buttonAutoCaptureDelay.setText(delay);
-    binding.buttonAutoCaptureDelay.setAlpha(on ? 1f : 0.45f);
+    binding.buttonAutoCaptureDelay.setAlpha(on ? 1f : ALPHA_DIMMED);
     binding.buttonAutoCaptureDelay.setContentDescription(
         getString(R.string.auto_capture_delay_label) + ": " + delay);
   }
@@ -4071,6 +4096,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
     AutoCaptureDelay.showPicker(
         requireContext(),
         () -> {
+          refreshEscaneaPrefs();
           updateAutoCaptureButton();
           UIUtils.showToast(
               requireContext(),
@@ -4084,8 +4110,8 @@ public class CameraFragment extends Fragment implements SensorEventListener {
   /** Escanea: book-mode button, dimmed while off. */
   private void updateBookSplitButton() {
     if (binding == null || getContext() == null) return;
-    boolean on = de.schliweb.makeacopy.ui.crop.BookSplit.isEnabled(requireContext());
-    binding.buttonBookSplit.setAlpha(on ? 1f : 0.45f);
+    boolean on = BookSplit.isEnabled(requireContext());
+    binding.buttonBookSplit.setAlpha(on ? 1f : ALPHA_DIMMED);
     binding.buttonBookSplit.setSelected(on);
     binding.buttonBookSplit.setContentDescription(
         getString(on ? R.string.book_split_on : R.string.book_split_off));
@@ -4094,20 +4120,14 @@ public class CameraFragment extends Fragment implements SensorEventListener {
   /** Escanea: shows the active document size on the size button. */
   private void updateSizeButton() {
     if (binding == null || getContext() == null) return;
-    de.schliweb.makeacopy.ui.crop.SizePreset p =
-        de.schliweb.makeacopy.ui.crop.SizePresetStore.getActive(requireContext());
-    binding.buttonCameraSize.setText(SizePresetDialog.shortName(requireContext(), p));
-    binding.buttonCameraSize.setContentDescription(
-        getString(R.string.size_dialog_title) + ": " + SizePresetDialog.name(requireContext(), p));
+    SizePresetDialog.bindButton(binding.buttonCameraSize);
   }
 
   private void cancelAutoCaptureCountdown() {
     if (autoCaptureCountdownStart == 0L) return;
     autoCaptureCountdownStart = 0L;
     if (binding != null) binding.textFramingGuidance.setClickable(false);
-    if (binding != null && !isFramingGuidanceEnabled()) {
-      binding.textFramingGuidance.setVisibility(View.GONE);
-    }
+    if (binding != null && !isFramingGuidanceEnabled()) hideGuidance();
   }
 
   /** UI thread: runs the countdown while the state machine stays READY, then takes the picture. */
@@ -4127,7 +4147,7 @@ public class CameraFragment extends Fragment implements SensorEventListener {
       return;
     }
     if (autoCaptureCountdownStart == 0L) autoCaptureCountdownStart = now;
-    long remaining = AutoCaptureDelay.get(getContext()) - (now - autoCaptureCountdownStart);
+    long remaining = autoCaptureDelayMs - (now - autoCaptureCountdownStart);
     if (remaining <= 0L) {
       autoCaptureArmed = false;
       cancelAutoCaptureCountdown();
@@ -4136,21 +4156,14 @@ public class CameraFragment extends Fragment implements SensorEventListener {
       return;
     }
     int seconds = (int) Math.ceil(remaining / 1000.0);
-    android.widget.TextView tv = binding.textFramingGuidance;
-    tv.setText(getString(R.string.auto_capture_countdown, seconds));
-    android.graphics.drawable.Drawable d = tv.getBackground();
-    if (d != null) d.mutate().setTint(android.graphics.Color.argb(230, 46, 125, 50));
-    binding.cornerOverlay.setLineColor(android.graphics.Color.rgb(76, 175, 80));
-    tv.setClickable(true);
-    tv.setVisibility(View.VISIBLE);
+    showGuidance(
+        getString(R.string.auto_capture_countdown, seconds), COLOR_READY_BG, COLOR_READY_LINE);
+    binding.textFramingGuidance.setClickable(true);
   }
 
   /** Escanea: on-screen framing guidance in the normal camera mode (default on). */
   private boolean isFramingGuidanceEnabled() {
-    Context ctx = getContext();
-    if (ctx == null) return false;
-    return ctx.getSharedPreferences(SettingsCatalog.PREFS_MAIN, Context.MODE_PRIVATE)
-        .getBoolean(OptionsDialogFragment.BUNDLE_FRAMING_GUIDANCE, true);
+    return framingGuidanceOn;
   }
 
   /** Escanea: last correction shown, kept until a new one has been stable for two frames. */
@@ -4158,10 +4171,8 @@ public class CameraFragment extends Fragment implements SensorEventListener {
 
   /** Analysis thread: reads the state machine and decides what the guidance shows. */
   @Nullable
-  private VisualGuidance.Display computeVisualGuidance() {
-    A11yStateMachine sm = a11yStateMachine;
-    if (sm == null) return null;
-    A11yStateMachine.DebugInfo dbg = sm.getDebugInfo();
+  private VisualGuidance.Display computeVisualGuidance(@Nullable A11yStateMachine.DebugInfo dbg) {
+    if (dbg == null) return null;
     if (dbg.hintStableCount >= A11yStateMachine.MIN_STABLE_FRAMES_HINT) {
       shownCorrection = dbg.lastStableHint;
     }
@@ -4171,41 +4182,63 @@ public class CameraFragment extends Fragment implements SensorEventListener {
   /** UI thread: shows the guidance text and colours the document outline. */
   private void renderVisualGuidance(@Nullable VisualGuidance.Display guide) {
     if (binding == null) return;
-    android.widget.TextView tv = binding.textFramingGuidance;
     if (guide == null) {
-      tv.setVisibility(View.GONE);
+      hideGuidance();
       binding.cornerOverlay.setLineColor(null);
       return;
     }
     int resId = mapGuideToRes(guide.hint());
     if (resId == 0) {
-      tv.setVisibility(View.GONE);
+      hideGuidance();
       return;
     }
-    tv.setText(VisualGuidance.prefix(guide.hint()) + getString(resId));
-    int bg;
-    Integer line;
+    String text = VisualGuidance.prefix(guide.hint()) + getString(resId);
     switch (guide.tone()) {
       case READY:
-        bg = android.graphics.Color.argb(230, 46, 125, 50);
-        line = android.graphics.Color.rgb(76, 175, 80);
+        showGuidance(text, COLOR_READY_BG, COLOR_READY_LINE);
         break;
       case ADJUST:
-        bg = android.graphics.Color.argb(200, 0, 0, 0);
-        line = android.graphics.Color.rgb(255, 179, 0);
+        showGuidance(text, Color.argb(200, 0, 0, 0), Color.rgb(255, 179, 0));
         break;
       default:
-        bg = android.graphics.Color.argb(160, 0, 0, 0);
-        line = null;
+        showGuidance(text, Color.argb(160, 0, 0, 0), null);
         break;
     }
-    android.graphics.drawable.Drawable d = tv.getBackground();
-    if (d != null) {
-      d = d.mutate();
-      d.setTint(bg);
+  }
+
+  private static final int COLOR_READY_BG = Color.argb(230, 46, 125, 50);
+  private static final int COLOR_READY_LINE = Color.rgb(76, 175, 80);
+
+  /** Alpha of a camera button whose feature is switched off. */
+  private static final float ALPHA_DIMMED = 0.45f;
+
+  // What the guidance label shows now; it is redrawn only when this changes (it runs per frame).
+  @Nullable private String shownGuidanceText;
+  private int shownGuidanceBg;
+  @Nullable private Integer shownGuidanceLine;
+
+  /** UI thread: the guidance label with {@code text} on {@code bg}, the outline in {@code line}. */
+  private void showGuidance(String text, int bg, @Nullable Integer line) {
+    android.widget.TextView tv = binding.textFramingGuidance;
+    if (!text.equals(shownGuidanceText)) tv.setText(text);
+    if (shownGuidanceText == null || bg != shownGuidanceBg) {
+      Drawable d = tv.getBackground();
+      if (d != null) d.mutate().setTint(bg);
     }
-    binding.cornerOverlay.setLineColor(line);
-    tv.setVisibility(View.VISIBLE);
+    if (shownGuidanceText == null || !java.util.Objects.equals(line, shownGuidanceLine)) {
+      binding.cornerOverlay.setLineColor(line);
+    }
+    if (tv.getVisibility() != View.VISIBLE) tv.setVisibility(View.VISIBLE);
+    shownGuidanceText = text;
+    shownGuidanceBg = bg;
+    shownGuidanceLine = line;
+  }
+
+  private void hideGuidance() {
+    if (binding.textFramingGuidance.getVisibility() != View.GONE) {
+      binding.textFramingGuidance.setVisibility(View.GONE);
+    }
+    shownGuidanceText = null;
   }
 
   private static int mapGuideToRes(GuidanceHint hint) {
@@ -4554,6 +4587,8 @@ public class CameraFragment extends Fragment implements SensorEventListener {
   private void abandonImport() {
     if (!importInProgress) return;
     importInProgress = false;
+    // Escanea: the rest of a multi-photo pick must not turn up later in another document
+    if (cameraViewModel != null) cameraViewModel.clearImportQueue();
     if (!isAdded() || binding == null) return;
     binding.textCamera.setVisibility(View.VISIBLE);
     // A running camera (import started with "Load") is left alone

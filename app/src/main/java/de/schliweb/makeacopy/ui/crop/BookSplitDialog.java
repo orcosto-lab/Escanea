@@ -11,13 +11,15 @@ package de.schliweb.makeacopy.ui.crop;
 
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.Color;
 import android.graphics.Matrix;
 import android.util.Log;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import de.schliweb.makeacopy.R;
+import de.schliweb.makeacopy.utils.image.BitmapUtils;
+import de.schliweb.makeacopy.utils.image.ImageAdjust;
+import de.schliweb.makeacopy.utils.image.ImageOps;
 
 /**
  * Escanea: asks where to cut a cropped book spread and splits it into the left and the right page.
@@ -46,19 +48,60 @@ public final class BookSplitDialog {
    */
   public static void show(
       @NonNull Context ctx, @NonNull Bitmap cropped, int userRotationDeg, @NonNull Callback cb) {
-    final int deg = ((userRotationDeg % 360) + 360) % 360;
-    Bitmap preview;
-    try {
-      preview = upright(scaledToMax(cropped, PREVIEW_MAX), deg);
-    } catch (Throwable t) {
-      Log.w(TAG, "preview failed", t);
-      cb.onResult(null);
-      return;
+    final int deg = BitmapUtils.normalizeDegreesSafe(userRotationDeg);
+    // The preview and the fold search work on the full-size crop: off the main thread
+    final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+    new Thread(
+            () -> {
+              Bitmap preview = null;
+              int[] analysis = null;
+              try {
+                preview =
+                    BitmapUtils.maybeRotate(
+                        BitmapUtils.ensureDisplaySafe(cropped, PREVIEW_MAX, Long.MAX_VALUE), deg);
+                analysis = analysisLuma(preview);
+              } catch (Throwable t) {
+                Log.w(TAG, "preview failed", t);
+              }
+              final Bitmap shown = preview;
+              final int[] luma = analysis;
+              main.post(
+                  () -> {
+                    if (shown == null || !canShowDialog(ctx)) {
+                      cb.onResult(null);
+                      return;
+                    }
+                    showPrepared(ctx, cropped, deg, shown, luma, cb, main);
+                  });
+            },
+            "book-split-preview")
+        .start();
+  }
+
+  /** The dialog needs a live activity window. */
+  private static boolean canShowDialog(Context ctx) {
+    android.app.Activity a = null;
+    Context c = ctx;
+    while (c instanceof android.content.ContextWrapper) {
+      if (c instanceof android.app.Activity) {
+        a = (android.app.Activity) c;
+        break;
+      }
+      c = ((android.content.ContextWrapper) c).getBaseContext();
     }
-    final Bitmap shown = preview;
+    return a != null && !a.isFinishing() && !a.isDestroyed();
+  }
+
+  private static void showPrepared(
+      Context ctx,
+      Bitmap cropped,
+      int deg,
+      Bitmap shown,
+      @Nullable int[] analysis,
+      Callback cb,
+      android.os.Handler main) {
     BookSplitView view = new BookSplitView(ctx);
     view.setBitmap(shown);
-    final int[] analysis = analysisLuma(shown);
     final boolean startHorizontal = BookSplit.isHorizontal(ctx);
     view.setHorizontal(startHorizontal);
     view.setFraction(gutter(analysis, startHorizontal));
@@ -157,14 +200,23 @@ public final class BookSplitDialog {
         v -> {
           answered[0] = true;
           dialog.dismiss();
-          Bitmap[] pages = null;
-          try {
-            pages = split(cropped, deg, view.getFraction(), view.isHorizontal());
-          } catch (Throwable t) {
-            Log.w(TAG, "split failed", t);
-          }
           recycleIfCopy(shown, cropped);
-          cb.onResult(pages);
+          final double fraction = view.getFraction();
+          final boolean horizontal = view.isHorizontal();
+          // Cutting the full-size crop takes a moment: off the main thread
+          new Thread(
+                  () -> {
+                    Bitmap[] pages = null;
+                    try {
+                      pages = split(cropped, deg, fraction, horizontal);
+                    } catch (Throwable t) {
+                      Log.w(TAG, "split failed", t);
+                    }
+                    final Bitmap[] result = pages;
+                    main.post(() -> cb.onResult(result));
+                  },
+                  "book-split")
+              .start();
         });
     dialog.setOnCancelListener(
         d -> {
@@ -195,26 +247,34 @@ public final class BookSplitDialog {
    */
   @NonNull
   static Bitmap[] split(@NonNull Bitmap cropped, int deg, double fraction, boolean horizontal) {
-    Bitmap up = upright(cropped, deg);
-    Bitmap first;
-    Bitmap second;
+    int sw = cropped.getWidth();
+    int sh = cropped.getHeight();
+    boolean turned = deg == 90 || deg == 270;
+    int uw = turned ? sh : sw;
+    int uh = turned ? sw : sh;
+    int[] a;
+    int[] b;
     if (horizontal) {
-      int y = BookSplit.cutColumn(fraction, up.getHeight());
-      first = Bitmap.createBitmap(up, 0, 0, up.getWidth(), y);
-      second = Bitmap.createBitmap(up, 0, y, up.getWidth(), up.getHeight() - y);
+      int y = BookSplit.cutColumn(fraction, uh);
+      a = BookSplit.sourceRect(sw, sh, deg, 0, 0, uw, y);
+      b = BookSplit.sourceRect(sw, sh, deg, 0, y, uw, uh);
     } else {
-      int x = BookSplit.cutColumn(fraction, up.getWidth());
-      first = Bitmap.createBitmap(up, 0, 0, x, up.getHeight());
-      second = Bitmap.createBitmap(up, x, 0, up.getWidth() - x, up.getHeight());
+      int x = BookSplit.cutColumn(fraction, uw);
+      a = BookSplit.sourceRect(sw, sh, deg, 0, 0, x, uh);
+      b = BookSplit.sourceRect(sw, sh, deg, x, 0, uw, uh);
     }
-    if (up != cropped) up.recycle();
-    return new Bitmap[] {first, second};
+    return new Bitmap[] {cutUpright(cropped, a, deg), cutUpright(cropped, b, deg)};
   }
 
-  /** Folder in the cache for the saved halves; files older than a day are removed. */
-  private static final String HALVES_DIR = "book_halves";
+  /** The part {@code r} of {@code src}, turned upright in the same step. */
+  private static Bitmap cutUpright(Bitmap src, int[] r, int deg) {
+    Matrix m = new Matrix();
+    if (deg != 0) m.postRotate(deg);
+    return Bitmap.createBitmap(src, r[0], r[1], r[2] - r[0], r[3] - r[1], m, true);
+  }
 
-  private static final long HALVES_MAX_AGE_MS = 24L * 60 * 60 * 1000;
+  /** Folder in the cache for the saved halves; CacheCleanupService clears old files there. */
+  private static final String HALVES_DIR = "book_halves";
 
   /**
    * Saves the halves as JPEG files in the app cache, for the import queue. Runs off the main
@@ -226,15 +286,6 @@ public final class BookSplitDialog {
   static java.util.List<android.net.Uri> saveHalves(@NonNull Context app, @NonNull Bitmap[] pages) {
     java.io.File dir = new java.io.File(app.getCacheDir(), HALVES_DIR);
     if (!dir.isDirectory() && !dir.mkdirs()) return null;
-    java.io.File[] old = dir.listFiles();
-    long now = System.currentTimeMillis();
-    if (old != null) {
-      for (java.io.File f : old) {
-        if (now - f.lastModified() > HALVES_MAX_AGE_MS && !f.delete()) {
-          Log.w(TAG, "could not delete " + f.getName());
-        }
-      }
-    }
     String base = java.util.UUID.randomUUID().toString();
     java.util.List<android.net.Uri> uris = new java.util.ArrayList<>();
     String[] side = {"L", "R"};
@@ -258,16 +309,12 @@ public final class BookSplitDialog {
       int w = Math.min(ANALYSIS_WIDTH, shown.getWidth());
       int h = Math.max(1, Math.round(shown.getHeight() * (w / (float) shown.getWidth())));
       Bitmap small = Bitmap.createScaledBitmap(shown, w, h, true);
-      int[] px = new int[w * h];
-      small.getPixels(px, 0, w, 0, 0, w, h);
+      int[] px = ImageOps.pixels(small);
       if (small != shown) small.recycle();
       int[] out = new int[2 + px.length];
       out[0] = w;
       out[1] = h;
-      for (int i = 0; i < px.length; i++) {
-        int c = px[i];
-        out[2 + i] = (Color.red(c) * 299 + Color.green(c) * 587 + Color.blue(c) * 114) / 1000;
-      }
+      for (int i = 0; i < px.length; i++) out[2 + i] = ImageAdjust.luma(px[i]);
       return out;
     } catch (Throwable t) {
       return null;
@@ -282,28 +329,6 @@ public final class BookSplitDialog {
     return horizontal
         ? BookSplit.findHorizontalGutter(luma, w, h)
         : BookSplit.findGutter(luma, w, h);
-  }
-
-  private static Bitmap upright(Bitmap b, int deg) {
-    return rotate(b, deg);
-  }
-
-  private static Bitmap rotate(Bitmap b, int deg) {
-    if (deg == 0) return b;
-    Matrix m = new Matrix();
-    m.postRotate(deg);
-    return Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
-  }
-
-  private static Bitmap scaledToMax(Bitmap b, int max) {
-    int longEdge = Math.max(b.getWidth(), b.getHeight());
-    if (longEdge <= max) return b;
-    float s = max / (float) longEdge;
-    return Bitmap.createScaledBitmap(
-        b,
-        Math.max(1, Math.round(b.getWidth() * s)),
-        Math.max(1, Math.round(b.getHeight() * s)),
-        true);
   }
 
   private static void recycleIfCopy(Bitmap shown, Bitmap original) {

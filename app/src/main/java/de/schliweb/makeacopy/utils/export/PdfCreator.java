@@ -17,7 +17,9 @@ import androidx.annotation.VisibleForTesting;
 import de.schliweb.makeacopy.utils.image.DocumentCleanupMode;
 import de.schliweb.makeacopy.utils.image.DocumentCleanupOptions;
 import de.schliweb.makeacopy.utils.image.DocumentCleanupProcessor;
+import de.schliweb.makeacopy.utils.image.ImageAdjust;
 import de.schliweb.makeacopy.utils.image.ImageOps;
+import de.schliweb.makeacopy.utils.image.PageFilter;
 import de.schliweb.makeacopy.utils.ocr.MultiColumnLayoutPolicy;
 import de.schliweb.makeacopy.utils.ocr.RecognizedWord;
 import java.io.File;
@@ -210,13 +212,15 @@ public class PdfCreator {
         cleanupMode,
         multiColumn,
         null,
-        null);
+        null,
+        false);
   }
 
   /**
    * Escanea: like the overload above, with the page's real paper size {@code {short, long}} in
    * millimetres ({@code null}: the page follows {@code pageFormat}) and its own filter ({@code
-   * null}: the export options).
+   * null}: the export options). {@code presetForcesGrayscale}: see {@link
+   * PageSource#presetForcesGrayscale()}.
    */
   public static Uri createSearchablePdf(
       Context context,
@@ -231,7 +235,8 @@ public class PdfCreator {
       DocumentCleanupMode cleanupMode,
       boolean multiColumn,
       double[] physicalSizeMm,
-      de.schliweb.makeacopy.utils.image.PageFilter filter) {
+      PageFilter filter,
+      boolean presetForcesGrayscale) {
     if (bitmap == null || outputUri == null) return null;
     // One page; the caller keeps the bitmap.
     PageSource source =
@@ -242,8 +247,13 @@ public class PdfCreator {
           }
 
           @Override
-          public de.schliweb.makeacopy.utils.image.PageFilter pageFilter(int index) {
+          public PageFilter pageFilter(int index) {
             return filter;
+          }
+
+          @Override
+          public boolean presetForcesGrayscale() {
+            return presetForcesGrayscale;
           }
 
           @Override
@@ -334,7 +344,7 @@ public class PdfCreator {
       int targetDpi,
       PageFormat pageFormat,
       DocumentCleanupMode cleanupMode,
-      de.schliweb.makeacopy.utils.image.PageFilter adjust) {
+      PageFilter adjust) {
     if (original == null) return null;
     if (pageFormat == null) pageFormat = PageFormat.A4;
 
@@ -355,7 +365,7 @@ public class PdfCreator {
 
     // Escanea: brightness, contrast, levels, vivid colour and sharpening before the cleanup
     if (adjust != null) {
-      Bitmap adjusted = de.schliweb.makeacopy.utils.image.ImageAdjust.apply(base, adjust);
+      Bitmap adjusted = ImageAdjust.apply(base, adjust);
       if (adjusted != base && base != original) base.recycle();
       base = adjusted;
     }
@@ -716,8 +726,16 @@ public class PdfCreator {
      * Escanea: the page's own filter, which replaces the export's cleanup and colour for that page,
      * or {@code null} to follow the export options. Default: {@code null}.
      */
-    default de.schliweb.makeacopy.utils.image.PageFilter pageFilter(int index) {
+    default PageFilter pageFilter(int index) {
       return null;
+    }
+
+    /**
+     * Escanea: the quality preset forces grayscale; a page with its own filter then still comes out
+     * gray (unless its filter is black and white). Default: {@code false}.
+     */
+    default boolean presetForcesGrayscale() {
+      return false;
     }
 
     /**
@@ -1069,20 +1087,22 @@ public class PdfCreator {
       throws Exception {
     final int jpegQuality = options.jpegQuality();
     // Escanea: a page with its own filter gets that filter's cleanup and colour
-    de.schliweb.makeacopy.utils.image.PageFilter filter = null;
+    PageFilter filter = null;
     try {
       filter = source.pageFilter(index);
     } catch (Throwable t) {
       Log.w(TAG, "Reading the filter of page " + (index + 1) + " failed", t);
     }
-    final boolean toGray = filter != null ? filter.toGray() : options.toGray();
+    final boolean toGray =
+        filter != null
+            ? filter.toGray() || (source.presetForcesGrayscale() && !filter.toBw())
+            : options.toGray();
     final boolean toBw = filter != null ? filter.toBw() : options.toBw();
     final int targetDpi = options.targetDpi();
     final PageFormat pageFormat = options.pageFormat();
     final DocumentCleanupMode cleanupMode =
         filter != null ? filter.cleanupMode() : options.cleanupMode();
-    final de.schliweb.makeacopy.utils.image.PageFilter adjust =
-        filter != null && filter.hasAdjustments() ? filter : null;
+    final PageFilter adjust = filter != null && filter.hasAdjustments() ? filter : null;
     final boolean skipNullBitmaps = options.skipNullBitmaps();
     PreparedPage page = new PreparedPage();
     if (aborted.get()) return page;

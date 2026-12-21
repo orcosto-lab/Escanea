@@ -14,7 +14,10 @@ import android.content.SharedPreferences;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import de.schliweb.makeacopy.settings.SettingsCatalog;
+import de.schliweb.makeacopy.ui.export.ExportPrefsHelper;
+import de.schliweb.makeacopy.utils.infra.PagePrefs;
 import java.util.Collection;
+import java.util.Set;
 
 /**
  * Escanea: the {@link PageFilter} of each page (by page id) and the last filter used, which new
@@ -28,15 +31,20 @@ public final class PageFilterStore {
   /** Setting in {@code export_options}: the filter new pages start with. */
   public static final String KEY_LAST_FILTER = "escanea_last_filter";
 
+  /**
+   * Setting in {@code export_options}: what the export options amounted to when the last filter was
+   * chosen. Once the export options change, new pages follow them again.
+   */
+  public static final String KEY_LAST_FILTER_OPTIONS = "escanea_last_filter_options";
+
   private PageFilterStore() {}
 
   private static SharedPreferences store(@NonNull Context ctx) {
-    return ctx.getApplicationContext().getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE);
+    return PagePrefs.open(ctx, STORE_FILE);
   }
 
   private static SharedPreferences main(@NonNull Context ctx) {
-    return ctx.getApplicationContext()
-        .getSharedPreferences(SettingsCatalog.PREFS_MAIN, Context.MODE_PRIVATE);
+    return PagePrefs.open(ctx, SettingsCatalog.PREFS_MAIN);
   }
 
   /** The page's own filter, or {@code null} when it follows the export options. */
@@ -50,7 +58,7 @@ public final class PageFilterStore {
   public static void put(@NonNull Context ctx, @Nullable String pageId, @NonNull PageFilter f) {
     if (pageId == null) return;
     store(ctx).edit().putString(pageId, f.encode()).apply();
-    main(ctx).edit().putString(KEY_LAST_FILTER, f.encode()).apply();
+    rememberLast(ctx, f.encode());
   }
 
   /** Gives every page in {@code pageIds} the filter {@code f}. */
@@ -60,13 +68,27 @@ public final class PageFilterStore {
     String v = f.encode();
     for (String id : pageIds) if (id != null) e.putString(id, v);
     e.apply();
-    main(ctx).edit().putString(KEY_LAST_FILTER, v).apply();
+    rememberLast(ctx, v);
   }
 
-  /** The filter new pages start with, or {@code null} before one was ever chosen. */
+  /**
+   * The filter new pages start with, or {@code null} before one was ever chosen or once the export
+   * options changed after that choice (then new pages follow the export options again).
+   */
   @Nullable
   public static PageFilter last(@NonNull Context ctx) {
-    return PageFilter.decode(main(ctx).getString(KEY_LAST_FILTER, null));
+    SharedPreferences p = main(ctx);
+    String chosenUnder = p.getString(KEY_LAST_FILTER_OPTIONS, null);
+    if (chosenUnder == null || !chosenUnder.equals(fromExportOptions(ctx).encode())) return null;
+    return PageFilter.decode(p.getString(KEY_LAST_FILTER, null));
+  }
+
+  private static void rememberLast(@NonNull Context ctx, @NonNull String encoded) {
+    main(ctx)
+        .edit()
+        .putString(KEY_LAST_FILTER, encoded)
+        .putString(KEY_LAST_FILTER_OPTIONS, fromExportOptions(ctx).encode())
+        .apply();
   }
 
   /** A new page takes the last filter used (nothing before the first choice). */
@@ -82,33 +104,20 @@ public final class PageFilterStore {
    */
   @NonNull
   public static PageFilter fromExportOptions(@NonNull Context ctx) {
-    SharedPreferences p = main(ctx);
-    String mode = p.getString("pdf_bw_mode", null);
-    if ("ROBUST".equalsIgnoreCase(mode) || "CLASSIC".equalsIgnoreCase(mode)) {
+    if (ExportPrefsHelper.isBlackWhiteOutput(ctx)) {
       return PageFilter.NONE.withKind(PageFilter.Kind.BW);
     }
-    if ("GRAYSCALE".equalsIgnoreCase(mode)) return PageFilter.NONE.withKind(PageFilter.Kind.GRAY);
-    if (DocumentCleanupMode.fromPreference(p.getString("document_cleanup_mode", null))
-        == DocumentCleanupMode.ENHANCED) {
+    if (ExportPrefsHelper.isGrayscaleFromPdfMode(ctx)) {
+      return PageFilter.NONE.withKind(PageFilter.Kind.GRAY);
+    }
+    if (ExportPrefsHelper.resolveCleanupMode(ctx) == DocumentCleanupMode.ENHANCED) {
       return PageFilter.NONE.withKind(PageFilter.Kind.ENHANCED);
     }
     return PageFilter.NONE;
   }
 
-  /**
-   * Forgets every page not in {@code keep}, so the store does not grow with each scan. Call it off
-   * the main thread.
-   */
-  public static void retainOnly(@NonNull Context ctx, @NonNull java.util.Set<String> keep) {
-    SharedPreferences s = store(ctx);
-    SharedPreferences.Editor e = s.edit();
-    boolean changed = false;
-    for (String id : s.getAll().keySet()) {
-      if (!keep.contains(id)) {
-        e.remove(id);
-        changed = true;
-      }
-    }
-    if (changed) e.apply();
+  /** Forgets the filters of pages not in {@code keep}. Call it off the main thread. */
+  public static void retainOnly(@NonNull Context ctx, @NonNull Set<String> keep) {
+    PagePrefs.retainOnly(store(ctx), keep);
   }
 }

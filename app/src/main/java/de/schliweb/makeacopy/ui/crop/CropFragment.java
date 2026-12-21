@@ -1539,10 +1539,7 @@ public class CropFragment extends Fragment {
   /** Escanea: shows the active size's short name on the size button. */
   private void refreshSizeButton() {
     if (binding == null || !isAdded()) return;
-    SizePreset p = SizePresetStore.getActive(requireContext());
-    binding.cropAspectButton.setText(SizePresetDialog.shortName(requireContext(), p));
-    binding.cropAspectButton.setContentDescription(
-        getString(R.string.size_dialog_title) + ": " + SizePresetDialog.name(requireContext(), p));
+    SizePresetDialog.bindButton(binding.cropAspectButton);
   }
 
   /**

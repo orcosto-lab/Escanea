@@ -61,6 +61,14 @@ public final class SizePresetDialog {
     }
   }
 
+  /** Shows the active size on a size button: its short name, and its full name for TalkBack. */
+  public static void bindButton(@NonNull TextView button) {
+    Context ctx = button.getContext();
+    SizePreset p = SizePresetStore.getActive(ctx);
+    button.setText(shortName(ctx, p));
+    button.setContentDescription(ctx.getString(R.string.size_dialog_title) + ": " + name(ctx, p));
+  }
+
   /** Short label for a button, e.g. "DNI". */
   @NonNull
   public static String shortName(@NonNull Context ctx, @NonNull SizePreset p) {

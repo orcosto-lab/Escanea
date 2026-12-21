@@ -156,4 +156,24 @@ public final class BookSplit {
     int x = (int) Math.round(clampFraction(fraction) * width);
     return Math.max(1, Math.min(width - 1, x));
   }
+
+  /**
+   * The rectangle of the stored image ({@code srcW} x {@code srcH}) that shows the rectangle {@code
+   * [ux0, ux1) x [uy0, uy1)} of the image turned upright by {@code deg} degrees clockwise (0, 90,
+   * 180, 270), as {@code {left, top, right, bottom}}. Lets a half be cut and turned in one step,
+   * without an upright copy of the whole spread.
+   */
+  @NonNull
+  public static int[] sourceRect(int srcW, int srcH, int deg, int ux0, int uy0, int ux1, int uy1) {
+    switch (((deg % 360) + 360) % 360) {
+      case 90:
+        return new int[] {uy0, srcH - ux1, uy1, srcH - ux0};
+      case 180:
+        return new int[] {srcW - ux1, srcH - uy1, srcW - ux0, srcH - uy0};
+      case 270:
+        return new int[] {srcW - uy1, ux0, srcW - uy0, ux1};
+      default:
+        return new int[] {ux0, uy0, ux1, uy1};
+    }
+  }
 }

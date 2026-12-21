@@ -22,18 +22,22 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavOptions;
 import androidx.navigation.Navigation;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.slider.Slider;
 import dagger.hilt.android.AndroidEntryPoint;
 import de.schliweb.makeacopy.R;
 import de.schliweb.makeacopy.data.library.ScansRepository;
 import de.schliweb.makeacopy.databinding.FragmentExportBinding;
 import de.schliweb.makeacopy.ui.camera.CameraViewModel;
 import de.schliweb.makeacopy.ui.crop.CropViewModel;
+import de.schliweb.makeacopy.ui.crop.SizePresetStore;
 import de.schliweb.makeacopy.ui.export.session.CompletedScan;
 import de.schliweb.makeacopy.ui.ocr.OCRViewModel;
 import de.schliweb.makeacopy.ui.options.OptionsDialogFragment;
@@ -323,10 +327,7 @@ public class ExportFragment extends Fragment {
     final int generation = ++previewRenderGeneration;
     // Escanea: the active page's own filter, if it has one
     CompletedScan active = getActivePageForEdit();
-    final de.schliweb.makeacopy.utils.image.PageFilter filter =
-        active != null
-            ? de.schliweb.makeacopy.utils.image.PageFilterStore.get(appContext, active.id())
-            : null;
+    final PageFilter filter = active != null ? PageFilterStore.get(appContext, active.id()) : null;
     previewExecutor.execute(
         () -> {
           Bitmap out = BitmapUtils.processForPreview(source, appContext, filter);
@@ -883,7 +884,7 @@ public class ExportFragment extends Fragment {
    * Has the cleaned previews of {@code pages} made in the background if Enhanced is selected, so
    * that picking a page in the filmstrip shows it at once (no-op for pages that have one).
    */
-  private void prepareCleanedPreviews(@androidx.annotation.Nullable List<CompletedScan> pages) {
+  private void prepareCleanedPreviews(@Nullable List<CompletedScan> pages) {
     Context c = getContext();
     if (c == null || pages == null) return;
     for (CompletedScan page : pages) {
@@ -1026,7 +1027,7 @@ public class ExportFragment extends Fragment {
       if (initBmp != null) {
         CompletedScan initial = newInMemoryPage(initBmp, currentUserRotation());
         pruneEscaneaPageStores(context, initial.id());
-        rememberPhysicalSize(context, initial);
+        initEscaneaPageState(context, initial);
         // Align the session id used by Review autosave to this export session id
         alignReviewSessionId(initial);
         activeSessionPageIndex = 0;
@@ -1043,7 +1044,7 @@ public class ExportFragment extends Fragment {
       // Avoid adding duplicates if the same bitmap reference is already present
       if (initBmp != null && !containsBitmap(currentPages, initBmp)) {
         CompletedScan added = newInMemoryPage(initBmp, currentUserRotation());
-        rememberPhysicalSize(context, added);
+        initEscaneaPageState(context, added);
         // Keep SessionIds aligned to the last added page (so Review autosave per-page stays
         // consistent)
         alignReviewSessionId(added);
@@ -1057,17 +1058,13 @@ public class ExportFragment extends Fragment {
   }
 
   /**
-   * Escanea: the size preset active now (the one the page was cropped with) gives the page its real
-   * paper size in the PDF.
+   * Escanea: a page joining the document gets its real paper size from the size preset active now
+   * (the one it was cropped with) and starts with the last filter chosen, if any.
    */
-  private static void rememberPhysicalSize(Context context, CompletedScan page) {
+  private static void initEscaneaPageState(Context context, CompletedScan page) {
     if (context == null || page == null) return;
-    // Escanea: a new page also starts with the last filter used
-    de.schliweb.makeacopy.utils.image.PageFilterStore.assignLastTo(context, page.id());
-    de.schliweb.makeacopy.utils.export.PhysicalPageSize.put(
-        context,
-        page.id(),
-        de.schliweb.makeacopy.ui.crop.SizePresetStore.activePhysicalMm(context));
+    PageFilterStore.assignLastTo(context, page.id());
+    PhysicalPageSize.put(context, page.id(), SizePresetStore.activePhysicalMm(context));
   }
 
   private static boolean containsBitmap(List<CompletedScan> pages, Bitmap bitmap) {
@@ -1227,6 +1224,8 @@ public class ExportFragment extends Fragment {
   private void discardDocumentAndResetCaptureState() {
     discardActiveDocumentSessionAsync();
     if (exportSessionViewModel != null) exportSessionViewModel.setInitial(null);
+    // Escanea: photos still queued from a multi-photo pick belong to the discarded document
+    if (cameraViewModel != null) cameraViewModel.clearImportQueue();
     resetCaptureState();
   }
 
@@ -1242,27 +1241,25 @@ public class ExportFragment extends Fragment {
    * Escanea: a new document starts; the per-page sizes and filters of pages that are neither in the
    * library nor this new page are dropped, so those stores stay small.
    */
-  private static void pruneEscaneaPageStores(Context context, String newPageId) {
+  private void pruneEscaneaPageStores(Context context, String newPageId) {
     if (context == null) return;
     final Context app = context.getApplicationContext();
-    new Thread(
-            () -> {
-              try {
-                java.util.Set<String> keep = new java.util.HashSet<>();
-                if (newPageId != null) keep.add(newPageId);
-                for (CompletedScan s :
-                    de.schliweb.makeacopy.data.CompletedScansRegistry.get(app)
-                        .listAllOrderedByDateDesc()) {
-                  if (s != null && s.id() != null) keep.add(s.id());
-                }
-                de.schliweb.makeacopy.utils.export.PhysicalPageSize.retainOnly(app, keep);
-                de.schliweb.makeacopy.utils.image.PageFilterStore.retainOnly(app, keep);
-              } catch (Throwable t) {
-                Log.w(TAG, "Escanea: pruning page sizes and filters failed", t);
-              }
-            },
-            "escanea-prune")
-        .start();
+    documentSessionExecutor.execute(
+        () -> {
+          try {
+            java.util.Set<String> keep = new java.util.HashSet<>();
+            if (newPageId != null) keep.add(newPageId);
+            for (CompletedScan s :
+                de.schliweb.makeacopy.data.CompletedScansRegistry.get(app)
+                    .listAllOrderedByDateDesc()) {
+              if (s != null && s.id() != null) keep.add(s.id());
+            }
+            PhysicalPageSize.retainOnly(app, keep);
+            PageFilterStore.retainOnly(app, keep);
+          } catch (Throwable t) {
+            Log.w(TAG, "Escanea: pruning page sizes and filters failed", t);
+          }
+        });
   }
 
   /**
@@ -1780,7 +1777,8 @@ public class ExportFragment extends Fragment {
           cleanupMode,
           MultiColumnOcrPrefs.isEnabled(appContext),
           singlePagePhysicalSize(appContext, pgsForPreset),
-          singlePageFilter(appContext, pgsForPreset));
+          singlePageFilter(appContext, pgsForPreset),
+          preset.forceGrayscale);
     }
 
     Log.d(TAG, "performExport: Creating PDF for multipage session (streaming)");
@@ -1788,7 +1786,11 @@ public class ExportFragment extends Fragment {
     // peak memory depends on a single page, not on the document page count.
     final SessionPageSource pageSource =
         new SessionPageSource(
-            appContext, new ArrayList<>(multiPages), ownsOcrState, recognizedWords);
+            appContext,
+            new ArrayList<>(multiPages),
+            ownsOcrState,
+            recognizedWords,
+            preset.forceGrayscale);
     final int totalPages = pageSource.getPageCount();
     postToUiSafe(
         () -> {
@@ -1815,22 +1817,26 @@ public class ExportFragment extends Fragment {
    * Escanea: real paper size for a single-page export: the session page's own size, or the active
    * preset when the session has no page yet.
    */
-  @androidx.annotation.Nullable
+  @Nullable
   private static double[] singlePagePhysicalSize(
-      Context appContext, @androidx.annotation.Nullable List<CompletedScan> pages) {
-    if (pages != null && pages.size() == 1 && pages.get(0) != null) {
-      return de.schliweb.makeacopy.utils.export.PhysicalPageSize.get(appContext, pages.get(0).id());
-    }
-    return de.schliweb.makeacopy.ui.crop.SizePresetStore.activePhysicalMm(appContext);
+      Context appContext, @Nullable List<CompletedScan> pages) {
+    String id = singlePageId(pages);
+    return id != null
+        ? PhysicalPageSize.get(appContext, id)
+        : SizePresetStore.activePhysicalMm(appContext);
+  }
+
+  /** Escanea: the id of the session's only page, or {@code null} unless there is exactly one. */
+  @Nullable
+  private static String singlePageId(@Nullable List<CompletedScan> pages) {
+    return pages != null && pages.size() == 1 && pages.get(0) != null ? pages.get(0).id() : null;
   }
 
   /**
    * Escanea: JPEG options for a page with its own filter (cleanup and colour from the filter), or
    * {@code base} itself when the page follows the export options.
    */
-  private static JpegExportOptions jpegOptionsFor(
-      JpegExportOptions base,
-      @androidx.annotation.Nullable de.schliweb.makeacopy.utils.image.PageFilter f) {
+  private static JpegExportOptions jpegOptionsFor(JpegExportOptions base, @Nullable PageFilter f) {
     if (f == null) return base;
     JpegExportOptions o = new JpegExportOptions();
     o.quality = base.quality;
@@ -1843,19 +1849,43 @@ public class ExportFragment extends Fragment {
     return o;
   }
 
+  /**
+   * Escanea: {@code src} with the brightness, contrast, sharpness and levels of {@code f}, made at
+   * the JPEG's final size (scaled down first, like the PDF path), or {@code src} itself when the
+   * filter has no adjustments. A new bitmap belongs to the caller.
+   */
+  private static Bitmap adjustedForJpeg(
+      Bitmap src, @Nullable PageFilter f, JpegExportOptions options) {
+    if (src == null || f == null || !f.hasAdjustments()) return src;
+    int curLong = Math.max(src.getWidth(), src.getHeight());
+    int target = options.longEdgePx > 0 ? options.longEdgePx : curLong;
+    if (options.maxLongEdgeGuardPx > 0) target = Math.min(target, options.maxLongEdgeGuardPx);
+    Bitmap base = src;
+    if (target > 0 && target < curLong) {
+      double k = (double) target / curLong;
+      base =
+          Bitmap.createScaledBitmap(
+              src,
+              Math.max(1, (int) Math.round(src.getWidth() * k)),
+              Math.max(1, (int) Math.round(src.getHeight() * k)),
+              true);
+    }
+    Bitmap out = ImageAdjust.apply(base, f);
+    if (base != src && base != out) base.recycle();
+    return out;
+  }
+
   // === Escanea: filter bar ===
 
   private boolean updatingFilterBar = false;
 
   /** The filter the page shows now: its own, or what the export options amount to. */
-  private de.schliweb.makeacopy.utils.image.PageFilter effectiveFilter(
-      Context ctx, @androidx.annotation.Nullable CompletedScan page) {
-    de.schliweb.makeacopy.utils.image.PageFilter f =
-        page != null ? de.schliweb.makeacopy.utils.image.PageFilterStore.get(ctx, page.id()) : null;
-    return f != null ? f : de.schliweb.makeacopy.utils.image.PageFilterStore.fromExportOptions(ctx);
+  private PageFilter effectiveFilter(Context ctx, @Nullable CompletedScan page) {
+    PageFilter f = page != null ? PageFilterStore.get(ctx, page.id()) : null;
+    return f != null ? f : PageFilterStore.fromExportOptions(ctx);
   }
 
-  private int chipFor(de.schliweb.makeacopy.utils.image.PageFilter.Kind k) {
+  private int chipFor(PageFilter.Kind k) {
     switch (k) {
       case ENHANCED:
         return R.id.filter_enhanced;
@@ -1871,13 +1901,12 @@ public class ExportFragment extends Fragment {
     }
   }
 
-  private static de.schliweb.makeacopy.utils.image.PageFilter.Kind kindFor(int chipId) {
-    if (chipId == R.id.filter_enhanced)
-      return de.schliweb.makeacopy.utils.image.PageFilter.Kind.ENHANCED;
-    if (chipId == R.id.filter_gray) return de.schliweb.makeacopy.utils.image.PageFilter.Kind.GRAY;
-    if (chipId == R.id.filter_bw) return de.schliweb.makeacopy.utils.image.PageFilter.Kind.BW;
-    if (chipId == R.id.filter_vivid) return de.schliweb.makeacopy.utils.image.PageFilter.Kind.VIVID;
-    return de.schliweb.makeacopy.utils.image.PageFilter.Kind.ORIGINAL;
+  private static PageFilter.Kind kindFor(int chipId) {
+    if (chipId == R.id.filter_enhanced) return PageFilter.Kind.ENHANCED;
+    if (chipId == R.id.filter_gray) return PageFilter.Kind.GRAY;
+    if (chipId == R.id.filter_bw) return PageFilter.Kind.BW;
+    if (chipId == R.id.filter_vivid) return PageFilter.Kind.VIVID;
+    return PageFilter.Kind.ORIGINAL;
   }
 
   private void setupFilterBar() {
@@ -1888,14 +1917,12 @@ public class ExportFragment extends Fragment {
           Context ctx = getContext();
           CompletedScan page = getActivePageForEdit();
           if (ctx == null || page == null) return;
-          de.schliweb.makeacopy.utils.image.PageFilter cur = effectiveFilter(ctx, page);
-          de.schliweb.makeacopy.utils.image.PageFilter next =
-              cur.withKind(kindFor(checkedIds.get(0)));
-          if (next.equals(cur)
-              && de.schliweb.makeacopy.utils.image.PageFilterStore.get(ctx, page.id()) != null) {
+          PageFilter cur = effectiveFilter(ctx, page);
+          PageFilter next = cur.withKind(kindFor(checkedIds.get(0)));
+          if (next.equals(cur) && PageFilterStore.get(ctx, page.id()) != null) {
             return;
           }
-          de.schliweb.makeacopy.utils.image.PageFilterStore.put(ctx, page.id(), next);
+          PageFilterStore.put(ctx, page.id(), next);
           renderPreviewFromCurrent();
         });
     binding.filterAdjust.setOnClickListener(v -> showAdjustDialog());
@@ -1907,8 +1934,7 @@ public class ExportFragment extends Fragment {
           if (ctx == null || page == null || pages == null) return;
           List<String> ids = new ArrayList<>();
           for (CompletedScan p : pages) if (p != null && p.id() != null) ids.add(p.id());
-          de.schliweb.makeacopy.utils.image.PageFilterStore.putAll(
-              ctx, ids, effectiveFilter(ctx, page));
+          PageFilterStore.putAll(ctx, ids, effectiveFilter(ctx, page));
           UIUtils.showToast(
               ctx, getString(R.string.filter_applied_all, ids.size()), Toast.LENGTH_SHORT);
           if (pagesAdapter != null) pagesAdapter.notifyDataSetChanged();
@@ -1923,7 +1949,7 @@ public class ExportFragment extends Fragment {
     boolean has = ctx != null && page != null;
     binding.filterBar.setVisibility(has ? View.VISIBLE : View.GONE);
     if (!has) return;
-    de.schliweb.makeacopy.utils.image.PageFilter f = effectiveFilter(ctx, page);
+    PageFilter f = effectiveFilter(ctx, page);
     updatingFilterBar = true;
     try {
       binding.filterChips.check(chipFor(f.kind()));
@@ -1944,45 +1970,39 @@ public class ExportFragment extends Fragment {
     final Context ctx = getContext();
     final CompletedScan page = getActivePageForEdit();
     if (ctx == null || page == null) return;
-    final de.schliweb.makeacopy.utils.image.PageFilter start = effectiveFilter(ctx, page);
+    final PageFilter start = effectiveFilter(ctx, page);
     android.util.DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
     int pad = Math.round(20 * dm.density);
     android.widget.LinearLayout box = new android.widget.LinearLayout(ctx);
     box.setOrientation(android.widget.LinearLayout.VERTICAL);
     box.setPadding(pad, pad / 2, pad, 0);
-    com.google.android.material.slider.Slider sB =
-        addSlider(ctx, box, R.string.adjust_brightness, -50, 50, start.brightness());
-    com.google.android.material.slider.Slider sC =
-        addSlider(ctx, box, R.string.adjust_contrast, -50, 50, start.contrast());
-    com.google.android.material.slider.Slider sS =
-        addSlider(ctx, box, R.string.adjust_sharpness, 0, 100, start.sharpness());
-    com.google.android.material.materialswitch.MaterialSwitch auto =
-        new com.google.android.material.materialswitch.MaterialSwitch(ctx);
+    Slider sB = addSlider(ctx, box, R.string.adjust_brightness, -50, 50, start.brightness());
+    Slider sC = addSlider(ctx, box, R.string.adjust_contrast, -50, 50, start.contrast());
+    Slider sS = addSlider(ctx, box, R.string.adjust_sharpness, 0, 100, start.sharpness());
+    MaterialSwitch auto = new MaterialSwitch(ctx);
     auto.setText(R.string.adjust_auto);
     auto.setChecked(start.auto());
     box.addView(auto);
 
     Runnable apply =
         () -> {
-          de.schliweb.makeacopy.utils.image.PageFilter cur = effectiveFilter(ctx, page);
-          de.schliweb.makeacopy.utils.image.PageFilter next =
+          PageFilter cur = effectiveFilter(ctx, page);
+          PageFilter next =
               cur.withAdjustments(
                   Math.round(sB.getValue()),
                   Math.round(sC.getValue()),
                   Math.round(sS.getValue()),
                   auto.isChecked());
-          de.schliweb.makeacopy.utils.image.PageFilterStore.put(ctx, page.id(), next);
+          PageFilterStore.put(ctx, page.id(), next);
           renderPreviewFromCurrent();
         };
-    com.google.android.material.slider.Slider.OnSliderTouchListener touch =
-        new com.google.android.material.slider.Slider.OnSliderTouchListener() {
+    Slider.OnSliderTouchListener touch =
+        new Slider.OnSliderTouchListener() {
           @Override
-          public void onStartTrackingTouch(
-              @NonNull com.google.android.material.slider.Slider slider) {}
+          public void onStartTrackingTouch(@NonNull Slider slider) {}
 
           @Override
-          public void onStopTrackingTouch(
-              @NonNull com.google.android.material.slider.Slider slider) {
+          public void onStopTrackingTouch(@NonNull Slider slider) {
             apply.run();
           }
         };
@@ -2021,14 +2041,13 @@ public class ExportFragment extends Fragment {
     }
   }
 
-  private static com.google.android.material.slider.Slider addSlider(
+  private static Slider addSlider(
       Context ctx, android.widget.LinearLayout box, int labelRes, int from, int to, int value) {
     android.widget.TextView label = new android.widget.TextView(ctx);
     label.setText(labelRes);
     label.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
     box.addView(label);
-    com.google.android.material.slider.Slider s =
-        new com.google.android.material.slider.Slider(ctx);
+    Slider s = new Slider(ctx);
     s.setValueFrom(from);
     s.setValueTo(to);
     s.setStepSize(1);
@@ -2038,20 +2057,18 @@ public class ExportFragment extends Fragment {
   }
 
   /** Escanea: the filter of the only session page, or {@code null} (export options). */
-  @androidx.annotation.Nullable
-  private static de.schliweb.makeacopy.utils.image.PageFilter singlePageFilter(
-      Context appContext, @androidx.annotation.Nullable List<CompletedScan> pages) {
-    if (pages != null && pages.size() == 1 && pages.get(0) != null) {
-      return de.schliweb.makeacopy.utils.image.PageFilterStore.get(appContext, pages.get(0).id());
-    }
-    return null;
+  @Nullable
+  private static PageFilter singlePageFilter(
+      Context appContext, @Nullable List<CompletedScan> pages) {
+    return PageFilterStore.get(appContext, singlePageId(pages));
   }
 
   /** Hands the session pages to PdfCreator one at a time (streaming multi-page export). */
   private final class SessionPageSource implements PdfCreator.PageSource {
     private final List<CompletedScan> pageSnapshot;
     private final List<double[]> physicalSizes;
-    private final List<de.schliweb.makeacopy.utils.image.PageFilter> filters;
+    private final List<PageFilter> filters;
+    private final boolean presetForcesGrayscale;
     private final java.util.function.Predicate<CompletedScan> ownsOcrState;
     private final List<RecognizedWord> currentPageWords;
 
@@ -2066,24 +2083,19 @@ public class ExportFragment extends Fragment {
         Context appContext,
         List<CompletedScan> pageSnapshot,
         java.util.function.Predicate<CompletedScan> ownsOcrState,
-        List<RecognizedWord> currentPageWords) {
+        List<RecognizedWord> currentPageWords,
+        boolean presetForcesGrayscale) {
       this.pageSnapshot = pageSnapshot;
-      // Escanea: read every page's real size up front; workers call physicalSizeMm concurrently.
+      this.presetForcesGrayscale = presetForcesGrayscale;
+      // Escanea: read every page's real size and filter up front; workers call them concurrently.
       List<double[]> sizes = new ArrayList<>(pageSnapshot.size());
+      List<PageFilter> fs = new ArrayList<>(pageSnapshot.size());
       for (CompletedScan s : pageSnapshot) {
-        sizes.add(
-            s == null
-                ? null
-                : de.schliweb.makeacopy.utils.export.PhysicalPageSize.get(appContext, s.id()));
+        String id = s == null ? null : s.id();
+        sizes.add(PhysicalPageSize.get(appContext, id));
+        fs.add(PageFilterStore.get(appContext, id));
       }
       this.physicalSizes = sizes;
-      List<de.schliweb.makeacopy.utils.image.PageFilter> fs = new ArrayList<>(pageSnapshot.size());
-      for (CompletedScan s : pageSnapshot) {
-        fs.add(
-            s == null
-                ? null
-                : de.schliweb.makeacopy.utils.image.PageFilterStore.get(appContext, s.id()));
-      }
       this.filters = fs;
       this.ownsOcrState = ownsOcrState;
       this.currentPageWords = currentPageWords;
@@ -2133,12 +2145,17 @@ public class ExportFragment extends Fragment {
     }
 
     @Override
+    public boolean presetForcesGrayscale() {
+      return presetForcesGrayscale;
+    }
+
+    @Override
     public double[] physicalSizeMm(int index) {
       return index >= 0 && index < physicalSizes.size() ? physicalSizes.get(index) : null;
     }
 
     @Override
-    public de.schliweb.makeacopy.utils.image.PageFilter pageFilter(int index) {
+    public PageFilter pageFilter(int index) {
       return index >= 0 && index < filters.size() ? filters.get(index) : null;
     }
 
@@ -2293,6 +2310,7 @@ public class ExportFragment extends Fragment {
     cropViewModel.setOriginalImageBitmap(null);
     cropViewModel.setImageLoaded(false);
     if (exportSessionViewModel != null) exportSessionViewModel.setInitial(null);
+    if (cameraViewModel != null) cameraViewModel.clearImportQueue(); // Escanea
     Navigation.findNavController(requireView()).navigate(R.id.navigation_camera);
   }
 
@@ -2417,13 +2435,9 @@ public class ExportFragment extends Fragment {
                 // Align behavior with PDF export: do not apply rotation again to avoid
                 // double-rotation.
                 // Escanea: the page's own filter replaces the export options for the JPEG
-                de.schliweb.makeacopy.utils.image.PageFilter jpgFilter =
+                PageFilter jpgFilter =
                     singlePageFilter(appContext, exportSessionViewModel.getPages().getValue());
-                Bitmap jpgBitmap =
-                    jpgFilter != null
-                        ? de.schliweb.makeacopy.utils.image.ImageAdjust.apply(
-                            documentBitmap, jpgFilter)
-                        : documentBitmap;
+                Bitmap jpgBitmap = adjustedForJpeg(documentBitmap, jpgFilter, options);
                 Uri exportUri =
                     JpegExporter.export(
                         appContext,
@@ -2585,11 +2599,9 @@ public class ExportFragment extends Fragment {
                     }
                   }
                   // Escanea: each page with its own filter
-                  de.schliweb.makeacopy.utils.image.PageFilter pf =
-                      de.schliweb.makeacopy.utils.image.PageFilterStore.get(appContext, s.id());
+                  PageFilter pf = PageFilterStore.get(appContext, s.id());
                   if (pf != null && pf.hasAdjustments()) {
-                    Bitmap adjusted =
-                        de.schliweb.makeacopy.utils.image.ImageAdjust.apply(pageBmp, pf);
+                    Bitmap adjusted = adjustedForJpeg(pageBmp, pf, options);
                     if (adjusted != pageBmp
                         && s.inMemoryBitmap() != pageBmp
                         && !pageBmp.isRecycled()) {

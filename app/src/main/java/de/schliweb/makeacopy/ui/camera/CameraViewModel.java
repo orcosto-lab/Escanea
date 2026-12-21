@@ -102,6 +102,7 @@ public class CameraViewModel extends BaseViewModel {
   // each appended to the open document as a new page.
   private final java.util.ArrayDeque<Uri> importQueue = new java.util.ArrayDeque<>();
   private int importQueueTotal = 0;
+  private final java.util.Set<Uri> bookHalves = new java.util.HashSet<>();
 
   /** Escanea: queues the photos that follow the first one of a multi-photo pick. */
   public void setImportQueue(java.util.List<Uri> rest, int total) {
@@ -113,7 +114,7 @@ public class CameraViewModel extends BaseViewModel {
   /** Escanea: next queued photo, or null when none is left. */
   public Uri pollImportQueue() {
     Uri next = importQueue.poll();
-    if (importQueue.isEmpty() && next == null) importQueueTotal = 0;
+    if (next == null) importQueueTotal = 0;
     return next;
   }
 
@@ -147,8 +148,7 @@ public class CameraViewModel extends BaseViewModel {
     return uri != null && bookHalves.contains(uri);
   }
 
-  private final java.util.Set<Uri> bookHalves = new java.util.HashSet<>();
-
+  /** Escanea: forgets the queued photos and the book halves (a pick that was given up). */
   public void clearImportQueue() {
     importQueue.clear();
     importQueueTotal = 0;

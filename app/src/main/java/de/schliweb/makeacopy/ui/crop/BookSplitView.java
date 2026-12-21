@@ -30,6 +30,10 @@ public class BookSplitView extends View {
   private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Paint handlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+  /** Dashed line through the middle: a centring guide; where to cut is still the user's choice. */
+  private final Paint centerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
   private final float density;
 
   public BookSplitView(@NonNull Context ctx) {
@@ -39,6 +43,10 @@ public class BookSplitView extends View {
     linePaint.setStrokeWidth(3f * density);
     shadowPaint.setColor(0x99000000);
     shadowPaint.setStrokeWidth(6f * density);
+    centerPaint.setColor(0xB3FFFFFF);
+    centerPaint.setStrokeWidth(1.5f * density);
+    centerPaint.setPathEffect(
+        new android.graphics.DashPathEffect(new float[] {8f * density, 6f * density}, 0f));
     handlePaint.setColor(0xFFFFB300);
     setContentDescription(ctx.getString(de.schliweb.makeacopy.R.string.book_split_hint));
   }
@@ -81,6 +89,11 @@ public class BookSplitView extends View {
     float top = getPaddingTop() + (vh - h) / 2f;
     dst.set(left, top, left + w, top + h);
     canvas.drawBitmap(bitmap, null, dst, bmpPaint);
+    if (horizontal) {
+      canvas.drawLine(dst.left, dst.centerY(), dst.right, dst.centerY(), centerPaint);
+    } else {
+      canvas.drawLine(dst.centerX(), dst.top, dst.centerX(), dst.bottom, centerPaint);
+    }
     if (horizontal) {
       float y = (float) (dst.top + fraction * dst.height());
       canvas.drawLine(dst.left, y, dst.right, y, shadowPaint);
