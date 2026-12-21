@@ -113,7 +113,7 @@ public class BookSplitTest {
           if (inSrc) inside++;
         }
       }
-      assertEquals((ux1 - ux0) * (uy1 - uy0), inside);
+      assertEquals((long) (ux1 - ux0) * (uy1 - uy0), (long) inside);
     }
   }
 }

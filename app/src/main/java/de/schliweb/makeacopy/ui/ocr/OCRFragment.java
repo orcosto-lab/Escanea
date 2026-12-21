@@ -91,7 +91,6 @@ public class OCRFragment extends Fragment {
 
   // Concurrency: serialize OCR jobs, 1 job ↔ 1 OCRHelper
   private final ExecutorService ocrExecutor = Executors.newSingleThreadExecutor();
-  private volatile Future<?> runningOcr = null;
   private final AtomicBoolean ocrCancelled = new AtomicBoolean(false);
 
   /** Escanea: true while an OCR job is queued or running on {@link #ocrExecutor}. */
@@ -709,7 +708,8 @@ public class OCRFragment extends Fragment {
 
     try {
       ocrJobActive.set(true);
-      runningOcr = ocrExecutor.submit(() -> runOcrJob(imageBitmap));
+      // Escanea: ocrJobActive tracks the run, so the Future is not kept
+      Future<?> unused = ocrExecutor.submit(() -> runOcrJob(imageBitmap));
     } catch (java.util.concurrent.RejectedExecutionException ex) {
       ocrJobActive.set(false);
       UIUtils.showToast(requireContext(), "OCR service is shutting down", Toast.LENGTH_SHORT);
