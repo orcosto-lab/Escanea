@@ -89,6 +89,7 @@ public class OptionsDialogFragment extends DialogFragment {
   }
 
   private ActivityResultLauncher<android.net.Uri> inboxFolderLauncher;
+  private ActivityResultLauncher<android.net.Uri> inboxPhotosFolderLauncher; // Escanea
   @Nullable private ExportOptionsPanel exportPanel;
 
   public static void show(@NonNull FragmentManager fm) {
@@ -509,6 +510,14 @@ public class OptionsDialogFragment extends DialogFragment {
                 exportPanel.onInboxFolderPicked(getContext(), uri);
               }
             });
+    inboxPhotosFolderLauncher = // Escanea
+        registerForActivityResult(
+            new ActivityResultContracts.OpenDocumentTree(),
+            uri -> {
+              if (uri != null && getContext() != null && exportPanel != null) {
+                exportPanel.onInboxPhotosFolderPicked(getContext(), uri);
+              }
+            });
   }
 
   @NonNull
@@ -526,7 +535,8 @@ public class OptionsDialogFragment extends DialogFragment {
     }
     this.ocrPanel = ocrPanel;
     exportPanel = new ExportOptionsPanel(view);
-    exportPanel.bind(ctx, ExportOptionsPanel.Formats.ALL, inboxFolderLauncher);
+    exportPanel.bind(
+        ctx, ExportOptionsPanel.Formats.ALL, inboxFolderLauncher, inboxPhotosFolderLauncher);
     LibraryOptionsPanel libraryPanel = new LibraryOptionsPanel(view);
     libraryPanel.bind(ctx);
 

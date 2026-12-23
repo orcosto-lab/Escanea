@@ -1380,17 +1380,26 @@ public class ExportFragment extends Fragment {
     exportViewModel.setConvertToGrayscale(ExportPrefsHelper.isGrayscaleFromPdfMode(ctx));
     exportViewModel.setExportFormat(exportAsJpeg ? "JPEG" : "PDF");
 
-    // Inbox Mode: skip file picker and export directly to inbox directory
+    // Inbox Mode: skip file picker and export directly to inbox directory. Escanea: two fixed
+    // folders, photos for a single JPEG and documents for PDF and ZIP; a kind without a folder
+    // still asks where to save.
     if (FeatureFlags.isInboxModeEnabled() && ExportPrefsHelper.isInboxEnabled(ctx)) {
-      String inboxUriStr = ExportPrefsHelper.getInboxUri(ctx);
-      if (inboxUriStr == null) {
-        UIUtils.showToast(ctx, getString(R.string.inbox_no_folder_selected), Toast.LENGTH_LONG);
-        return;
+      java.util.List<CompletedScan> pages =
+          exportSessionViewModel != null ? exportSessionViewModel.getPages().getValue() : null;
+      boolean asZip = exportAsJpeg && pages != null && pages.size() > 1;
+      boolean asPhoto = exportAsJpeg && !asZip;
+      String inboxUriStr =
+          asPhoto ? ExportPrefsHelper.getInboxPhotosUri(ctx) : ExportPrefsHelper.getInboxUri(ctx);
+      if (inboxUriStr != null) {
+        if (startInboxExport(ctx, Uri.parse(inboxUriStr), asPhoto, asZip)) return;
+        // Permission lost or file creation failed → forget that folder and fall through to picker
+        UIUtils.showToast(ctx, getString(R.string.inbox_permission_lost), Toast.LENGTH_LONG);
+        if (asPhoto) ExportPrefsHelper.setInboxPhotosUri(ctx, null);
+        else ExportPrefsHelper.setInboxUri(ctx, null);
+        if (!ExportPrefsHelper.hasAnyInboxFolder(ctx)) {
+          ExportPrefsHelper.setInboxEnabled(ctx, false);
+        }
       }
-      if (startInboxExport(ctx, Uri.parse(inboxUriStr), exportAsJpeg)) return;
-      // Permission lost or file creation failed → clear inbox and fall through to picker
-      UIUtils.showToast(ctx, getString(R.string.inbox_permission_lost), Toast.LENGTH_LONG);
-      ExportPrefsHelper.clearInbox(ctx);
     }
 
     // Proceed to file location selection based on format
@@ -1406,18 +1415,20 @@ public class ExportFragment extends Fragment {
    *
    * @return {@code false} if the folder permission is gone or the file could not be created
    */
-  private boolean startInboxExport(Context ctx, Uri inboxTreeUri, boolean exportAsJpeg) {
+  private boolean startInboxExport(Context ctx, Uri inboxTreeUri, boolean asPhoto, boolean asZip) {
     if (!InboxExporter.hasValidPermission(ctx, inboxTreeUri)) return false;
     String baseName =
         InboxExporter.buildInboxBaseName(ExportPrefsHelper.getInboxFilenameTemplate(ctx));
-    String mimeType = exportAsJpeg ? "image/jpeg" : "application/pdf";
-    String extension = exportAsJpeg ? ".jpg" : ".pdf";
+    String mimeType = asPhoto ? "image/jpeg" : asZip ? "application/zip" : "application/pdf";
+    String extension = asPhoto ? ".jpg" : asZip ? ".zip" : ".pdf";
     Uri fileUri = InboxExporter.createFileInInbox(ctx, inboxTreeUri, mimeType, baseName, extension);
     if (fileUri == null) return false;
     lastExportedPdfName = selectExportTarget(FileUtils.ensureExtension(ctx, fileUri, extension));
     inboxExportInProgress = true;
-    if (exportAsJpeg) {
+    if (asPhoto) {
       performJpegExport();
+    } else if (asZip) {
+      performJpegZipExport();
     } else {
       performExport();
     }

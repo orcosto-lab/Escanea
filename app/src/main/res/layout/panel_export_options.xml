@@ -188,6 +188,24 @@
             android:layout_height="wrap_content"
             android:text="@string/inbox_mode_enable" />
 
+        <!-- Escanea: photos folder (single JPEG); the documents folder below takes PDF and ZIP -->
+        <TextView
+            android:id="@+id/dialog_inbox_photos_folder_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/inbox_photos_folder_none"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:paddingTop="4dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/dialog_button_inbox_photos_select"
+            style="@style/Widget.MakeACopy.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/inbox_select_photos_folder" />
+
         <TextView
             android:id="@+id/dialog_inbox_folder_label"
             android:layout_width="wrap_content"

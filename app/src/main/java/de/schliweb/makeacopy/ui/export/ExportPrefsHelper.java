@@ -248,10 +248,27 @@ public final class ExportPrefsHelper {
     setLocation(context, KEY_INBOX_URI, uri);
   }
 
-  /** Clears the Inbox directory URI and disables Inbox Mode. */
+  /** Clears the Inbox directory URIs (documents and photos) and disables Inbox Mode. */
   public static void clearInbox(Context context) {
-    locations(context).edit().remove(KEY_INBOX_URI).apply();
+    locations(context).edit().remove(KEY_INBOX_URI).remove(KEY_INBOX_PHOTOS_URI).apply();
     getPrefs(context).edit().remove(KEY_INBOX_URI).putBoolean(KEY_INBOX_ENABLED, false).apply();
+  }
+
+  // Escanea: second fixed folder, for single-page JPEG exports. PDF and ZIP use KEY_INBOX_URI.
+  private static final String KEY_INBOX_PHOTOS_URI = "escanea_inbox_photos_uri";
+
+  /** Returns the persisted tree URI string of the photos folder, or {@code null}. */
+  public static String getInboxPhotosUri(Context context) {
+    return locations(context).getString(KEY_INBOX_PHOTOS_URI, null);
+  }
+
+  public static void setInboxPhotosUri(Context context, String uri) {
+    locations(context).edit().putString(KEY_INBOX_PHOTOS_URI, uri).apply();
+  }
+
+  /** {@code true} when at least one of the two fixed folders is set. */
+  public static boolean hasAnyInboxFolder(Context context) {
+    return getInboxUri(context) != null || getInboxPhotosUri(context) != null;
   }
 
   // ── Inbox filename template ──

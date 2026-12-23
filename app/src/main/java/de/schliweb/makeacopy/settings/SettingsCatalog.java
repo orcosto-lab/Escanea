@@ -114,6 +114,12 @@ public final class SettingsCatalog {
           str("pdf_preset", null, Group.EXPORT), // PdfQualityPreset; null = by page count
           bool("inbox_enabled", false, Group.EXPORT), // behind FeatureFlags.isInboxModeEnabled
           new Setting(PREFS_LOCATIONS, "inbox_uri", Type.STRING, null, Group.EXPORT),
+          new Setting(
+              PREFS_LOCATIONS,
+              "escanea_inbox_photos_uri",
+              Type.STRING,
+              null,
+              Group.EXPORT), // Escanea: fixed folder for JPEG
           str("inbox_filename_template", "date_scan", Group.EXPORT),
           bool("inbox_auto_new_scan", false, Group.EXPORT),
           // Crop

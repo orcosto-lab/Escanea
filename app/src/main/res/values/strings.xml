@@ -447,15 +447,18 @@
     <string name="cleanup_max_storage_mb">Max storage (MB)</string>
 
     <!-- Inbox Mode -->
-    <string name="inbox_mode">Inbox Mode</string>
-    <string name="inbox_mode_enable">Enable default export directory</string>
-    <string name="inbox_select_folder">Select folder</string>
-    <string name="inbox_folder_set">Inbox folder: %1$s</string>
-    <string name="inbox_folder_none">No folder selected</string>
-    <string name="inbox_saved">✓ Saved to Inbox</string>
-    <string name="inbox_permission_lost">Inbox folder access lost. Please select a new folder.</string>
-    <string name="inbox_no_folder_selected">Please select an Inbox folder first.</string>
-    <string name="inbox_clear">Clear Inbox folder</string>
+    <string name="inbox_mode">Fixed folders</string>
+    <string name="inbox_mode_enable">Save to fixed folders</string>
+    <string name="inbox_select_folder">Choose documents folder</string>
+    <string name="inbox_folder_set">Documents (PDF, ZIP): %1$s</string>
+    <string name="inbox_folder_none">Documents: no folder, asked on export</string>
+    <string name="inbox_photos_folder_set">Photos (JPG): %1$s</string>
+    <string name="inbox_photos_folder_none">Photos: no folder, asked on export</string>
+    <string name="inbox_select_photos_folder">Choose photos folder</string>
+    <string name="inbox_saved">✓ Saved</string>
+    <string name="inbox_permission_lost">Access to the folder was lost. Choose where to save.</string>
+    <string name="inbox_no_folder_selected">Choose a folder first.</string>
+    <string name="inbox_clear">Remove folders</string>
     <string name="inbox_filename_format">Filename format</string>
     <string name="inbox_auto_new_scan">Start new scan automatically after export</string>
     <string name="inbox_filename_date_scan">Date + Scan (2026-03-04_scan)</string>

@@ -58,12 +58,16 @@ public final class ExportOptionsPanel {
   private final CheckBox cbInboxEnabled;
   private final TextView inboxFolderLabel;
   @Nullable private ActivityResultLauncher<Uri> inboxFolderLauncher;
+  // Escanea: second fixed folder, for photos (single JPEG)
+  private final TextView inboxPhotosFolderLabel;
+  @Nullable private ActivityResultLauncher<Uri> inboxPhotosFolderLauncher;
 
   public ExportOptionsPanel(@NonNull View root) {
     this.root = root;
     cbIncludeOcr = root.findViewById(R.id.dialog_checkbox_include_ocr);
     cbInboxEnabled = root.findViewById(R.id.dialog_checkbox_inbox_enabled);
     inboxFolderLabel = root.findViewById(R.id.dialog_inbox_folder_label);
+    inboxPhotosFolderLabel = root.findViewById(R.id.dialog_inbox_photos_folder_label);
   }
 
   /**
@@ -72,12 +76,16 @@ public final class ExportOptionsPanel {
    * @param inboxFolderLauncher the host fragment's document-tree launcher, registered in its {@code
    *     onCreate}; its result goes to {@link #onInboxFolderPicked}. {@code null} hides the folder
    *     button.
+   * @param inboxPhotosFolderLauncher the same for the photos folder; its result goes to {@link
+   *     #onInboxPhotosFolderPicked}.
    */
   public void bind(
       @NonNull Context ctx,
       @NonNull Formats formats,
-      @Nullable ActivityResultLauncher<Uri> inboxFolderLauncher) {
+      @Nullable ActivityResultLauncher<Uri> inboxFolderLauncher,
+      @Nullable ActivityResultLauncher<Uri> inboxPhotosFolderLauncher) {
     this.inboxFolderLauncher = inboxFolderLauncher;
+    this.inboxPhotosFolderLauncher = inboxPhotosFolderLauncher;
     SharedPreferences prefs = prefs(ctx);
     cbIncludeOcr.setChecked(prefs.getBoolean("include_ocr", false));
     restoreRadioSelections(ctx, prefs);
@@ -132,6 +140,32 @@ public final class ExportOptionsPanel {
     ExportPrefsHelper.setInboxEnabled(ctx, true);
     if (cbInboxEnabled != null) cbInboxEnabled.setChecked(true);
     updateInboxFolderLabel(ctx);
+  }
+
+  /** Escanea: the photos folder was picked: remember it and switch the fixed folders on. */
+  public void onInboxPhotosFolderPicked(@NonNull Context ctx, @NonNull Uri uri) {
+    int flags = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+    ctx.getContentResolver().takePersistableUriPermission(uri, flags);
+    ExportPrefsHelper.setInboxPhotosUri(ctx, uri.toString());
+    ExportPrefsHelper.setInboxEnabled(ctx, true);
+    if (cbInboxEnabled != null) cbInboxEnabled.setChecked(true);
+    updateInboxFolderLabel(ctx);
+  }
+
+  /** Escanea: where the folder picker opens, a hint the picker may ignore. */
+  @NonNull
+  public static Uri initialFolderHint(@NonNull String primaryDir) {
+    return android.provider.DocumentsContract.buildDocumentUri(
+        "com.android.externalstorage.documents", "primary:" + primaryDir);
+  }
+
+  /** Escanea: "DCIM/Escanea" for a tree on the primary storage, else the last path segment. */
+  @NonNull
+  static String folderDisplayName(@NonNull String treeUri) {
+    String display = Uri.parse(treeUri).getLastPathSegment();
+    if (display == null) return treeUri;
+    int colon = display.indexOf(':');
+    return colon >= 0 && colon < display.length() - 1 ? display.substring(colon + 1) : display;
   }
 
   private static SharedPreferences prefs(Context ctx) {
@@ -191,7 +225,7 @@ public final class ExportOptionsPanel {
 
     cbInboxEnabled.setOnCheckedChangeListener(
         (buttonView, isChecked) -> {
-          if (isChecked && ExportPrefsHelper.getInboxUri(ctx) == null) {
+          if (isChecked && !ExportPrefsHelper.hasAnyInboxFolder(ctx)) {
             buttonView.setChecked(false);
             android.widget.Toast.makeText(
                     ctx, R.string.inbox_no_folder_selected, android.widget.Toast.LENGTH_SHORT)
@@ -206,7 +240,20 @@ public final class ExportOptionsPanel {
       btnInboxSelect.setVisibility(inboxFolderLauncher != null ? View.VISIBLE : View.GONE);
       btnInboxSelect.setOnClickListener(
           v2 -> {
-            if (inboxFolderLauncher != null) inboxFolderLauncher.launch(null);
+            if (inboxFolderLauncher != null) {
+              inboxFolderLauncher.launch(initialFolderHint("Documents"));
+            }
+          });
+    }
+    View btnInboxPhotosSelect = root.findViewById(R.id.dialog_button_inbox_photos_select);
+    if (btnInboxPhotosSelect != null) {
+      btnInboxPhotosSelect.setVisibility(
+          inboxPhotosFolderLauncher != null ? View.VISIBLE : View.GONE);
+      btnInboxPhotosSelect.setOnClickListener(
+          v2 -> {
+            if (inboxPhotosFolderLauncher != null) {
+              inboxPhotosFolderLauncher.launch(initialFolderHint("DCIM"));
+            }
           });
     }
     View btnInboxClear = root.findViewById(R.id.dialog_button_inbox_clear);
@@ -230,16 +277,22 @@ public final class ExportOptionsPanel {
   }
 
   private void updateInboxFolderLabel(Context ctx) {
-    if (inboxFolderLabel == null) return;
-    String uri = ExportPrefsHelper.getInboxUri(ctx);
-    if (uri != null) {
-      // Show last path segment for readability
-      Uri parsed = Uri.parse(uri);
-      String display = parsed.getLastPathSegment();
-      if (display == null) display = uri;
-      inboxFolderLabel.setText(ctx.getString(R.string.inbox_folder_set, display));
-    } else {
-      inboxFolderLabel.setText(R.string.inbox_folder_none);
+    if (inboxFolderLabel != null) {
+      String uri = ExportPrefsHelper.getInboxUri(ctx);
+      if (uri != null) {
+        inboxFolderLabel.setText(ctx.getString(R.string.inbox_folder_set, folderDisplayName(uri)));
+      } else {
+        inboxFolderLabel.setText(R.string.inbox_folder_none);
+      }
+    }
+    if (inboxPhotosFolderLabel != null) {
+      String uri = ExportPrefsHelper.getInboxPhotosUri(ctx);
+      if (uri != null) {
+        inboxPhotosFolderLabel.setText(
+            ctx.getString(R.string.inbox_photos_folder_set, folderDisplayName(uri)));
+      } else {
+        inboxPhotosFolderLabel.setText(R.string.inbox_photos_folder_none);
+      }
     }
   }
 

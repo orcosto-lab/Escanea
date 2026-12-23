@@ -30,3 +30,4 @@ versión oficial de MakeACopy ni cuenta con el respaldo de su autor.
   y puedes revisar el recorte de cada una.
 - Filtros por página (Original, Mejorado, Gris, B/N y Color vivo) con
   brillo, contraste, nitidez, niveles automáticos y «Aplicar a todas».
+- Carpetas fijas opcionales: una para fotos y otra para documentos.
