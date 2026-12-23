@@ -839,6 +839,16 @@ public class PdfCreator {
       boolean multiColumn) {
     if (source == null || source.getPageCount() <= 0 || outputUri == null) return null;
     if (pageFormat == null) pageFormat = PageFormat.A4;
+    // Escanea: custom paper size and several images per sheet come from the export options
+    boolean manyPerPage = false;
+    try {
+      PaperOptions.applyCustomPaper(context);
+      manyPerPage = PaperOptions.isManyPerPage(context);
+    } catch (Throwable t) {
+      Log.w(TAG, "Reading the paper options failed; one image per page", t);
+    }
+    // Several images need a sheet of paper; "fit to image" has none, so A4 it is
+    if (manyPerPage && pageFormat == PageFormat.FIT_TO_IMAGE) pageFormat = PageFormat.A4;
     PageOptions options =
         new PageOptions(
             jpegQuality,
@@ -848,7 +858,8 @@ public class PdfCreator {
             pageFormat,
             cleanupMode,
             skipNullBitmaps,
-            multiColumn);
+            multiColumn,
+            manyPerPage);
     int total = source.getPageCount();
     long startMs = android.os.SystemClock.elapsedRealtime();
     int workers = exportWorkerCount(context, total);
@@ -892,7 +903,8 @@ public class PdfCreator {
       PageFormat pageFormat,
       DocumentCleanupMode cleanupMode,
       boolean skipNullBitmaps,
-      boolean multiColumn) {}
+      boolean multiColumn,
+      boolean manyPerPage) {}
 
   /** Upper bound for parallel page preparation; more threads mostly add memory, not speed. */
   private static final int MAX_EXPORT_WORKERS = 3;
@@ -1001,6 +1013,8 @@ public class PdfCreator {
     int next = 0;
     int embeddedAsStored = 0;
     boolean ok = false;
+    // Escanea: with several images per sheet, the prepared pages wait here until the sheet is full
+    Sheet sheet = options.manyPerPage() ? new Sheet(options.pageFormat()) : null;
     try {
       for (int i = 0; i < total; i++) {
         PreparedPage page;
@@ -1023,13 +1037,20 @@ public class PdfCreator {
             return -1;
           }
         }
-        try {
+        if (sheet != null) {
           if (!page.skipped) {
-            if (!addPreparedPage(writer, page, i, options)) return -1;
+            if (!sheet.add(writer, page, i, options)) return -1;
             if (page.fromStoredJpeg) embeddedAsStored++;
           }
-        } finally {
-          page.recycle();
+        } else {
+          try {
+            if (!page.skipped) {
+              if (!addPreparedPage(writer, page, i, options)) return -1;
+              if (page.fromStoredJpeg) embeddedAsStored++;
+            }
+          } finally {
+            page.recycle();
+          }
         }
         if (listener != null) {
           try {
@@ -1039,6 +1060,7 @@ public class PdfCreator {
           }
         }
       }
+      if (sheet != null && !sheet.flush(writer, options)) return -1;
       ok = true;
       return embeddedAsStored;
     } catch (InterruptedException e) {
@@ -1046,6 +1068,7 @@ public class PdfCreator {
       Log.e(TAG, "Interrupted while preparing pages", e);
       return -1;
     } finally {
+      if (sheet != null) sheet.recycle();
       if (pool != null) {
         if (!ok) {
           aborted.set(true);
@@ -1182,37 +1205,8 @@ public class PdfCreator {
   private static boolean addPreparedPage(
       PdfWriter writer, PreparedPage page, int pageIndex, PageOptions options) {
     try {
-      PdfWriter.Image image;
-      if (page.bilevel != null) {
-        image = page.bilevel;
-      } else if (page.jpeg != null) {
-        try {
-          image = PdfWriter.Image.jpeg(page.jpeg);
-        } catch (IllegalArgumentException e) {
-          if (!page.fromStoredJpeg) throw e;
-          Log.w(TAG, "Embedding the stored JPEG failed for page " + (pageIndex + 1), e);
-          Bitmap decoded =
-              android.graphics.BitmapFactory.decodeByteArray(page.jpeg, 0, page.jpeg.length);
-          if (decoded == null) return false;
-          try {
-            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(1 << 20);
-            if (!decoded.compress(
-                Bitmap.CompressFormat.JPEG, ScanPersister.PAGE_JPEG_QUALITY, out)) {
-              return false;
-            }
-            image = PdfWriter.Image.jpeg(out.toByteArray());
-          } finally {
-            decoded.recycle();
-          }
-          page.fromStoredJpeg = false;
-        }
-      } else {
-        int w = page.lossless.getWidth();
-        int h = page.lossless.getHeight();
-        int[] px = new int[w * h];
-        page.lossless.getPixels(px, 0, w, 0, 0, w, h);
-        image = PdfWriter.Image.lossless(px, w, h);
-      }
+      PdfWriter.Image image = pdfImage(page, pageIndex);
+      if (image == null) return false;
       float[] size =
           page.physicalMm != null
               ? PhysicalPageSize.pageSizePt(page.physicalMm, page.imgW, page.imgH)
@@ -1222,6 +1216,115 @@ public class PdfCreator {
     } catch (Exception e) {
       Log.e(TAG, "Error rendering page " + (pageIndex + 1), e);
       return false;
+    }
+  }
+
+  /** The page's image for the PDF, or {@code null} when it cannot be embedded. */
+  private static PdfWriter.Image pdfImage(PreparedPage page, int pageIndex) throws IOException {
+    if (page.bilevel != null) return page.bilevel;
+    if (page.jpeg != null) {
+      try {
+        return PdfWriter.Image.jpeg(page.jpeg);
+      } catch (IllegalArgumentException e) {
+        if (!page.fromStoredJpeg) throw e;
+        Log.w(TAG, "Embedding the stored JPEG failed for page " + (pageIndex + 1), e);
+        Bitmap decoded =
+            android.graphics.BitmapFactory.decodeByteArray(page.jpeg, 0, page.jpeg.length);
+        if (decoded == null) return null;
+        try {
+          java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(1 << 20);
+          if (!decoded.compress(Bitmap.CompressFormat.JPEG, ScanPersister.PAGE_JPEG_QUALITY, out)) {
+            return null;
+          }
+          page.fromStoredJpeg = false;
+          return PdfWriter.Image.jpeg(out.toByteArray());
+        } finally {
+          decoded.recycle();
+        }
+      }
+    }
+    int w = page.lossless.getWidth();
+    int h = page.lossless.getHeight();
+    int[] px = new int[w * h];
+    page.lossless.getPixels(px, 0, w, 0, 0, w, h);
+    return PdfWriter.Image.lossless(px, w, h);
+  }
+
+  /**
+   * Escanea: one sheet of paper for "several images per page", filled one image under the other by
+   * {@link SheetPacker} and written once the next image no longer fits (or at the end).
+   */
+  private static final class Sheet {
+    private final float[] size;
+    private final SheetPacker packer;
+    private final List<PreparedPage> pages = new ArrayList<>();
+    private final List<SheetPacker.Placement> placements = new ArrayList<>();
+    private final List<PdfWriter.Image> images = new ArrayList<>();
+    private int firstIndex;
+
+    Sheet(PageFormat format) {
+      // Portrait sheet of the chosen paper (the image sizes do not matter for a fixed format)
+      float[] s = format.toPageSize(1, 1);
+      size = new float[] {Math.min(s[0], s[1]), Math.max(s[0], s[1])};
+      packer = new SheetPacker(size[0], size[1]);
+    }
+
+    /** Places {@code page}, writing the full sheet first when it does not fit any more. */
+    boolean add(PdfWriter writer, PreparedPage page, int pageIndex, PageOptions options) {
+      SheetPacker.Placement at = packer.next(page.imgW, page.imgH, page.physicalMm);
+      if (at.newSheet() && !flush(writer, options)) return false;
+      try {
+        PdfWriter.Image image = pdfImage(page, pageIndex);
+        if (image == null) {
+          page.recycle();
+          return false;
+        }
+        if (pages.isEmpty()) firstIndex = pageIndex;
+        images.add(image);
+        // The encoded image is all the sheet needs; the bitmap can go now
+        page.recycle();
+        pages.add(page);
+        placements.add(at);
+        return true;
+      } catch (Exception e) {
+        Log.e(TAG, "Error rendering page " + (pageIndex + 1), e);
+        page.recycle();
+        return false;
+      }
+    }
+
+    /** Writes the images collected so far as one sheet (nothing when there are none). */
+    boolean flush(PdfWriter writer, PageOptions options) {
+      if (pages.isEmpty()) return true;
+      try {
+        StringBuilder c = new StringBuilder();
+        for (int i = 0; i < pages.size(); i++) {
+          SheetPacker.Placement at = placements.get(i);
+          appendImage(
+              c,
+              "/Im" + i,
+              pages.get(i),
+              at.x(),
+              at.y(),
+              at.width(),
+              at.height(),
+              options.multiColumn());
+        }
+        writer.addPage(size[0], size[1], new ArrayList<>(images), c.toString());
+        return true;
+      } catch (Exception e) {
+        Log.e(TAG, "Error writing the sheet starting at page " + (firstIndex + 1), e);
+        return false;
+      } finally {
+        recycle();
+      }
+    }
+
+    void recycle() {
+      for (PreparedPage p : pages) p.recycle();
+      pages.clear();
+      placements.clear();
+      images.clear();
     }
   }
 
@@ -1238,6 +1341,24 @@ public class PdfCreator {
     float offsetX = (pageW - drawW) / 2f;
     float offsetY = (pageH - drawH) / 2f;
     StringBuilder c = new StringBuilder();
+    appendImage(c, "/Im0", page, offsetX, offsetY, drawW, drawH, multiColumn);
+    return c.toString();
+  }
+
+  /**
+   * Draws image {@code name} of {@code page} into the rectangle {@code (x, y, drawW, drawH)} and
+   * the text layer over it with the same transform, so the OCR words stay on the image.
+   */
+  private static void appendImage(
+      StringBuilder c,
+      String name,
+      PreparedPage page,
+      float offsetX,
+      float offsetY,
+      float drawW,
+      float drawH,
+      boolean multiColumn) {
+    float scale = drawW / page.imgW;
     c.append("q ")
         .append(PdfWriter.num(drawW))
         .append(" 0 0 ")
@@ -1246,9 +1367,11 @@ public class PdfCreator {
         .append(PdfWriter.num(offsetX))
         .append(' ')
         .append(PdfWriter.num(offsetY))
-        .append(" cm /Im0 Do Q\n");
+        .append(" cm ")
+        .append(name)
+        .append(" Do Q\n");
     List<RecognizedWord> words = page.words;
-    if (words == null || words.isEmpty()) return c.toString();
+    if (words == null || words.isEmpty()) return;
     // OCR boxes are in the source bitmap's pixels; the image may have been scaled since.
     if (page.srcW != page.imgW || page.srcH != page.imgH) {
       float sx = (float) page.imgW / page.srcW;
@@ -1260,7 +1383,7 @@ public class PdfCreator {
       words = scaled;
     }
     String text = PdfTextLayer.build(words, page.imgW, page.imgH, multiColumn);
-    if (text.isEmpty()) return c.toString();
+    if (text.isEmpty()) return;
     c.append("q ")
         .append(String.format(java.util.Locale.ROOT, "%.6f", scale))
         .append(" 0 0 ")
@@ -1272,7 +1395,6 @@ public class PdfCreator {
         .append(" cm\n")
         .append(text)
         .append("Q\n");
-    return c.toString();
   }
 
   /** The page's OCR words; a broken or missing OCR payload yields {@code null} (image only). */

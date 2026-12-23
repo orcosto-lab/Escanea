@@ -30,3 +30,5 @@ official version of MakeACopy and is not endorsed by its author.
 - Per-page filters (Original, Enhanced, Gray, B/W and Vivid) with
   brightness, contrast, sharpness, auto levels and "Apply to all".
 - Optional fixed folders: one for photos and one for documents.
+- Suggested size after cropping (ID card, A4…) and several images per PDF
+  page, at their real size.

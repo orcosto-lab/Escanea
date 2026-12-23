@@ -35,6 +35,8 @@ public record SizePreset(
   public static final String ID_A4 = "A4";
   public static final String ID_A5 = "A5";
   public static final String ID_A3 = "A3";
+  public static final String ID_A2 = "A2";
+  public static final String ID_A1 = "A1";
   public static final String ID_LETTER = "LETTER";
   public static final String ID_LEGAL = "LEGAL";
   public static final String ID_ID_CARD = "ID_CARD";
@@ -55,6 +57,8 @@ public record SizePreset(
   public static final SizePreset A4 = new SizePreset(ID_A4, null, 210, 297, CropAspectRatio.A4);
   public static final SizePreset A5 = new SizePreset(ID_A5, null, 148, 210, CropAspectRatio.A5);
   public static final SizePreset A3 = new SizePreset(ID_A3, null, 297, 420, CropAspectRatio.A3);
+  public static final SizePreset A2 = new SizePreset(ID_A2, null, 420, 594, CropAspectRatio.CUSTOM);
+  public static final SizePreset A1 = new SizePreset(ID_A1, null, 594, 841, CropAspectRatio.CUSTOM);
   public static final SizePreset LETTER =
       new SizePreset(ID_LETTER, null, 215.9, 279.4, CropAspectRatio.US_LETTER);
   public static final SizePreset LEGAL =
@@ -71,7 +75,7 @@ public record SizePreset(
   /** Built-in presets in the order the chooser shows them. */
   public static final List<SizePreset> BUILT_IN =
       Collections.unmodifiableList(
-          List.of(AUTO, ID_CARD, PASSPORT, A4, A5, A3, LETTER, LEGAL, ORIGINAL));
+          List.of(AUTO, ID_CARD, PASSPORT, A4, A5, A3, A2, A1, LETTER, LEGAL, ORIGINAL));
 
   public SizePreset {
     if (shortMm > longMm) {
@@ -92,6 +96,11 @@ public record SizePreset(
 
   public boolean isCustom() {
     return id.startsWith(CUSTOM_PREFIX);
+  }
+
+  /** Long edge over short edge, or 0 for AUTO and ORIGINAL. */
+  public double ratio() {
+    return shortMm > 0 && longMm > 0 ? longMm / shortMm : 0;
   }
 
   /** Physical size {@code {short, long}} in millimetres, or {@code null} for AUTO and ORIGINAL. */

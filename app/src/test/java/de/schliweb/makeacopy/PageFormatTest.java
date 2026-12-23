@@ -14,7 +14,7 @@ public class PageFormatTest {
   @Test
   public void allValuesPresent() {
     PageFormat[] values = PageFormat.values();
-    assertEquals(4, values.length);
+    assertEquals(7, values.length);
     assertEquals(PageFormat.FIT_TO_IMAGE, PageFormat.valueOf("FIT_TO_IMAGE"));
     assertEquals(PageFormat.A4, PageFormat.valueOf("A4"));
     assertEquals(PageFormat.US_LETTER, PageFormat.valueOf("US_LETTER"));
@@ -67,5 +67,19 @@ public class PageFormatTest {
   @Test
   public void fromName_invalidReturnsDefault() {
     assertEquals(PageFormat.FIT_TO_IMAGE, PageFormat.fromName("INVALID", PageFormat.FIT_TO_IMAGE));
+  }
+
+  @Test
+  public void escaneaFormats() {
+    assertArrayEquals(new int[] {1748, 2480}, PageFormat.A5.pixelsForDpi(300));
+    assertArrayEquals(new int[] {3508, 4961}, PageFormat.A3.pixelsForDpi(300));
+    float[] a3 = PageFormat.A3.toPageSize(1, 1);
+    assertEquals(841.9f, a3[0], 0.1f);
+    assertEquals(1190.6f, a3[1], 0.1f);
+    PageFormat.setCustomSizeMm(100, 150);
+    assertArrayEquals(new double[] {100, 150}, PageFormat.customSizeMm(), 1e-9);
+    PageFormat.setCustomSizeMm(10, 150); // too small: ignored
+    assertArrayEquals(new double[] {100, 150}, PageFormat.customSizeMm(), 1e-9);
+    PageFormat.setCustomSizeMm(210, 297);
   }
 }

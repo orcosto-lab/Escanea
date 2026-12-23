@@ -1064,7 +1064,7 @@ public class ExportFragment extends Fragment {
   private static void initEscaneaPageState(Context context, CompletedScan page) {
     if (context == null || page == null) return;
     PageFilterStore.assignLastTo(context, page.id());
-    PhysicalPageSize.put(context, page.id(), SizePresetStore.activePhysicalMm(context));
+    PhysicalPageSize.put(context, page.id(), SizePresetStore.takePagePhysicalMm(context));
   }
 
   private static boolean containsBitmap(List<CompletedScan> pages, Bitmap bitmap) {
@@ -1225,7 +1225,10 @@ public class ExportFragment extends Fragment {
     discardActiveDocumentSessionAsync();
     if (exportSessionViewModel != null) exportSessionViewModel.setInitial(null);
     // Escanea: photos still queued from a multi-photo pick belong to the discarded document
-    if (cameraViewModel != null) cameraViewModel.clearImportQueue();
+    if (cameraViewModel != null) {
+      cameraViewModel.clearImportQueue();
+      cameraViewModel.setSizeSuggestionsMuted(false); // Escanea
+    }
     resetCaptureState();
   }
 
@@ -1834,7 +1837,14 @@ public class ExportFragment extends Fragment {
     String id = singlePageId(pages);
     return id != null
         ? PhysicalPageSize.get(appContext, id)
-        : SizePresetStore.activePhysicalMm(appContext);
+        : pendingOrActivePhysicalMm(appContext);
+  }
+
+  /** Escanea: the size chosen for the page just cropped, else the active preset's. */
+  @Nullable
+  private static double[] pendingOrActivePhysicalMm(Context ctx) {
+    double[] pending = SizePresetStore.peekPendingPhysicalMm(ctx);
+    return pending != null ? pending : SizePresetStore.activePhysicalMm(ctx);
   }
 
   /** Escanea: the id of the session's only page, or {@code null} unless there is exactly one. */
@@ -2321,7 +2331,10 @@ public class ExportFragment extends Fragment {
     cropViewModel.setOriginalImageBitmap(null);
     cropViewModel.setImageLoaded(false);
     if (exportSessionViewModel != null) exportSessionViewModel.setInitial(null);
-    if (cameraViewModel != null) cameraViewModel.clearImportQueue(); // Escanea
+    if (cameraViewModel != null) { // Escanea
+      cameraViewModel.clearImportQueue();
+      cameraViewModel.setSizeSuggestionsMuted(false);
+    }
     Navigation.findNavController(requireView()).navigate(R.id.navigation_camera);
   }
 

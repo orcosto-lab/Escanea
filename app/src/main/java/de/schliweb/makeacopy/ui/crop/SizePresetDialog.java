@@ -51,6 +51,10 @@ public final class SizePresetDialog {
         return ctx.getString(R.string.crop_aspect_a3);
       case SizePreset.ID_A5:
         return ctx.getString(R.string.crop_aspect_a5);
+      case SizePreset.ID_A2:
+        return ctx.getString(R.string.size_a2);
+      case SizePreset.ID_A1:
+        return ctx.getString(R.string.size_a1);
       case SizePreset.ID_LETTER:
         return ctx.getString(R.string.size_letter);
       case SizePreset.ID_LEGAL:

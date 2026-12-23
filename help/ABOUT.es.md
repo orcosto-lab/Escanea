@@ -31,3 +31,5 @@ versión oficial de MakeACopy ni cuenta con el respaldo de su autor.
 - Filtros por página (Original, Mejorado, Gris, B/N y Color vivo) con
   brillo, contraste, nitidez, niveles automáticos y «Aplicar a todas».
 - Carpetas fijas opcionales: una para fotos y otra para documentos.
+- Tamaño sugerido tras el recorte (DNI, A4…) y varias imágenes por página en
+  el PDF, a su tamaño real.

@@ -148,6 +148,18 @@ public class CameraViewModel extends BaseViewModel {
     return uri != null && bookHalves.contains(uri);
   }
 
+  // Escanea: "use for the next pages too" with "None" on the suggested-size screen; lasts until
+  // the document is closed.
+  private volatile boolean sizeSuggestionsMuted;
+
+  public boolean isSizeSuggestionsMuted() {
+    return sizeSuggestionsMuted;
+  }
+
+  public void setSizeSuggestionsMuted(boolean muted) {
+    sizeSuggestionsMuted = muted;
+  }
+
   /** Escanea: forgets the queued photos and the book halves (a pick that was given up). */
   public void clearImportQueue() {
     importQueue.clear();

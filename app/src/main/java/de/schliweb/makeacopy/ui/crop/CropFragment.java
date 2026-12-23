@@ -1052,6 +1052,8 @@ public class CropFragment extends Fragment {
       Bitmap croppedBitmap,
       de.schliweb.makeacopy.utils.geom.Point[] cornersForSource,
       DewarpState acceptedDewarp) {
+    // Escanea: a size picked for an earlier crop that never became a page must not stick
+    SizePresetStore.setPendingPhysicalMm(requireContext(), null);
     // Escanea: book mode asks where to cut first (not a half again, not a re-edit from Export).
     // Cancelling leaves the crop screen exactly as it was.
     if (isBookSpreadCrop()) {
@@ -1078,7 +1080,59 @@ public class CropFragment extends Fragment {
           });
       return;
     }
+    // Escanea: with the size on automatic, offer the sizes the cropped proportion matches
+    android.content.Context ctx = requireContext();
+    if (shouldSuggestSize()) {
+      java.util.List<SizePreset> suggestions =
+          SizeSuggestion.suggest(
+              SizeSuggestion.ratioOf(croppedBitmap.getWidth(), croppedBitmap.getHeight()),
+              SizePresetStore.all(ctx));
+      if (!suggestions.isEmpty()) {
+        SizeSuggestionDialog.show(
+            ctx,
+            suggestions,
+            (preset, alsoNext) -> {
+              if (!isAdded() || cropViewModel == null) return;
+              Bitmap page = croppedBitmap;
+              if (preset != null) {
+                page = withExactProportion(croppedBitmap, preset);
+                SizePresetStore.setPendingPhysicalMm(ctx, preset.physicalMm());
+                if (alsoNext) {
+                  SizePresetStore.setActive(ctx, preset);
+                  refreshSizeButton();
+                }
+              } else if (alsoNext) {
+                cameraViewModel.setSizeSuggestionsMuted(true);
+              }
+              final Bitmap chosen = page;
+              acceptCrop(cornersForSource, acceptedDewarp, () -> finishCrop(chosen));
+            });
+        return;
+      }
+    }
     acceptCrop(cornersForSource, acceptedDewarp, () -> finishCrop(croppedBitmap));
+  }
+
+  /**
+   * Escanea: the suggested-size screen shows for a new page cropped with the size on automatic,
+   * unless the user asked not to be asked again for this document.
+   */
+  private boolean shouldSuggestSize() {
+    return SizePreset.ID_AUTO.equals(SizePresetStore.getActive(requireContext()).id())
+        && !Boolean.TRUE.equals(cropViewModel.isCameFromExport().getValue())
+        && (cameraViewModel == null || !cameraViewModel.isSizeSuggestionsMuted());
+  }
+
+  /** Escanea: the page stretched to the exact proportion of {@code preset} (long edge kept). */
+  private static Bitmap withExactProportion(Bitmap page, SizePreset preset) {
+    int[] size = SizeSuggestion.exactSize(page.getWidth(), page.getHeight(), preset);
+    if (size[0] == page.getWidth() && size[1] == page.getHeight()) return page;
+    try {
+      return Bitmap.createScaledBitmap(page, size[0], size[1], true);
+    } catch (OutOfMemoryError e) {
+      android.util.Log.w(TAG, "Exact proportion skipped: out of memory");
+      return page;
+    }
   }
 
   private void acceptCrop(

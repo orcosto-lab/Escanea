@@ -111,6 +111,8 @@ public final class SettingsCatalog {
           str("escanea_last_filter", null, Group.EXPORT), // Escanea: PageFilter new pages take
           str("escanea_last_filter_options", null, Group.EXPORT), // Escanea: options then in use
           str("page_format", "FIT_TO_IMAGE", Group.EXPORT), // PageFormat
+          bool("escanea_many_images_per_page", false, Group.EXPORT), // Escanea: PaperOptions
+          str("escanea_custom_paper_mm", null, Group.EXPORT), // Escanea: PageFormat.CUSTOM
           str("pdf_preset", null, Group.EXPORT), // PdfQualityPreset; null = by page count
           bool("inbox_enabled", false, Group.EXPORT), // behind FeatureFlags.isInboxModeEnabled
           new Setting(PREFS_LOCATIONS, "inbox_uri", Type.STRING, null, Group.EXPORT),
@@ -149,6 +151,7 @@ public final class SettingsCatalog {
   public static final Set<String> TRANSIENT_KEYS =
       Set.of(
           // Remembered UI state
+          "escanea_pending_page_mm", // Escanea: size picked for the page just cropped
           "camera_zoom_ratio",
           "exposure_compensation_index",
           "manual_focus_position",

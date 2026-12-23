@@ -112,6 +112,51 @@ public final class SizePresetStore {
     CropPrefsHelper.setLastAspect(ctx, preset.aspect());
   }
 
+  /**
+   * Size chosen on the "suggested size" screen for the page just cropped; the page takes it when it
+   * joins the document. Runtime state, not a setting.
+   */
+  static final String KEY_PENDING_PAGE_MM = "escanea_pending_page_mm";
+
+  /** Records (or with {@code null} clears) the size chosen for the page just cropped. */
+  public static void setPendingPhysicalMm(@NonNull Context ctx, @Nullable double[] mm) {
+    SharedPreferences.Editor e = prefs(ctx).edit();
+    if (mm != null && mm.length == 2 && mm[0] > 0 && mm[1] > 0) {
+      e.putString(KEY_PENDING_PAGE_MM, mm[0] + ";" + mm[1]);
+    } else {
+      e.remove(KEY_PENDING_PAGE_MM);
+    }
+    e.apply();
+  }
+
+  /** The size chosen for the page just cropped, or {@code null}; read without clearing it. */
+  @Nullable
+  public static double[] peekPendingPhysicalMm(@NonNull Context ctx) {
+    String v = prefs(ctx).getString(KEY_PENDING_PAGE_MM, null);
+    if (v == null) return null;
+    String[] p = v.split(";", -1);
+    if (p.length != 2) return null;
+    try {
+      double a = Double.parseDouble(p[0]);
+      double b = Double.parseDouble(p[1]);
+      return a > 0 && b > 0 ? new double[] {a, b} : null;
+    } catch (NumberFormatException e) {
+      return null;
+    }
+  }
+
+  /**
+   * Physical size for the page joining the document now: the one chosen on the suggestion screen,
+   * which is used up, else the active preset's.
+   */
+  @Nullable
+  public static double[] takePagePhysicalMm(@NonNull Context ctx) {
+    double[] pending = peekPendingPhysicalMm(ctx);
+    if (pending == null) return activePhysicalMm(ctx);
+    setPendingPhysicalMm(ctx, null);
+    return pending;
+  }
+
   /** Physical size of the active preset, {@code {short, long}} mm, or {@code null}. */
   @Nullable
   public static double[] activePhysicalMm(@NonNull Context ctx) {

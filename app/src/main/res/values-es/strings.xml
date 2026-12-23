@@ -425,6 +425,22 @@
     <string name="page_format_a4">A4</string>
     <string name="page_format_letter">US Letter</string>
     <string name="page_format_legal">Legal</string>
+    <string name="page_format_a5">A5</string>
+    <string name="page_format_a3">A3</string>
+    <string name="page_format_custom">Medida propia</string>
+    <string name="page_format_custom_size">Medida propia (%1$s)</string>
+    <string name="page_format_custom_title">Medida propia del papel</string>
+    <string name="page_format_custom_invalid">Cada lado debe medir entre 50 y 1200 mm.</string>
+    <string name="images_per_page_label">Imágenes por página</string>
+    <string name="images_per_page_one">Una por página</string>
+    <string name="images_per_page_many">Varias por página</string>
+    <string name="images_per_page_hint">Con varias por página, las imágenes van una debajo de otra, a su tamaño real si lo tienen. Con «Ajustar a imagen» se usa A4. Solo afecta al PDF.</string>
+    <string name="size_a2">A2</string>
+    <string name="size_a1">A1</string>
+    <string name="size_suggest_title">Tamaño sugerido de la imagen</string>
+    <string name="size_suggest_none">Ninguno</string>
+    <string name="size_suggest_other">Otro…</string>
+    <string name="size_suggest_also_next">Usar también en las siguientes</string>
 
     <string name="restore_access">Restaurar acceso</string>
     <string name="status">Estado</string>

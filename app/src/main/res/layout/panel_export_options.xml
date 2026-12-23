@@ -115,6 +115,19 @@
                 android:layout_height="wrap_content"
                 android:text="@string/page_format_a4" />
 
+            <!-- Escanea: A5, A3 and a custom size -->
+            <RadioButton
+                android:id="@+id/dialog_radio_page_a5"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/page_format_a5" />
+
+            <RadioButton
+                android:id="@+id/dialog_radio_page_a3"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/page_format_a3" />
+
             <RadioButton
                 android:id="@+id/dialog_radio_page_letter"
                 android:layout_width="wrap_content"
@@ -126,7 +139,49 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/page_format_legal" />
+
+            <RadioButton
+                android:id="@+id/dialog_radio_page_custom"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/page_format_custom" />
         </RadioGroup>
+
+        <!-- Escanea: one image per page, or several one under the other -->
+        <TextView
+            style="@style/Widget.MakeACopy.OptionsLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/images_per_page_label" />
+
+        <RadioGroup
+            android:id="@+id/dialog_images_per_page_group"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/dialog_radio_images_one"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="@string/images_per_page_one" />
+
+            <RadioButton
+                android:id="@+id/dialog_radio_images_many"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/images_per_page_many" />
+        </RadioGroup>
+
+        <TextView
+            android:id="@+id/dialog_images_per_page_hint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:text="@string/images_per_page_hint"
+            android:textAppearance="?attr/textAppearanceBodySmall" />
 
 
         <TextView

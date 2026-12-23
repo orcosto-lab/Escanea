@@ -28,7 +28,57 @@ public enum PageFormat {
   US_LETTER,
 
   /** US Legal: 8.5 × 14 in (215.9 × 355.6 mm). */
-  LEGAL;
+  LEGAL,
+
+  /** Escanea: ISO A5, 148 × 210 mm. */
+  A5,
+
+  /** Escanea: ISO A3, 297 × 420 mm. */
+  A3,
+
+  /** Escanea: the paper size the user typed, see {@link #setCustomSizeMm}. */
+  CUSTOM;
+
+  /** Escanea: size of {@link #CUSTOM} in millimetres, width then height. */
+  private static volatile double[] customMm = {210, 297};
+
+  /** Smallest and largest custom paper edge accepted, in millimetres. */
+  public static final double CUSTOM_MIN_MM = 50;
+
+  public static final double CUSTOM_MAX_MM = 1200;
+
+  /**
+   * Escanea: sets the size {@link #CUSTOM} stands for. Called with the saved export option before
+   * every export; a size outside {@link #CUSTOM_MIN_MM}..{@link #CUSTOM_MAX_MM} is ignored.
+   */
+  public static void setCustomSizeMm(double widthMm, double heightMm) {
+    if (isValidCustomMm(widthMm) && isValidCustomMm(heightMm)) {
+      customMm = new double[] {widthMm, heightMm};
+    }
+  }
+
+  /** Escanea: the size {@link #CUSTOM} stands for, {@code {width, height}} mm. */
+  public static double[] customSizeMm() {
+    return customMm.clone();
+  }
+
+  public static boolean isValidCustomMm(double mm) {
+    return !Double.isNaN(mm) && mm >= CUSTOM_MIN_MM && mm <= CUSTOM_MAX_MM;
+  }
+
+  /** Escanea: {@code {width, height}} in millimetres of the formats added by Escanea, else null. */
+  private double[] escaneaMm() {
+    switch (this) {
+      case A5:
+        return new double[] {148, 210};
+      case A3:
+        return new double[] {297, 420};
+      case CUSTOM:
+        return customMm.clone();
+      default:
+        return null;
+    }
+  }
 
   /**
    * Returns the page size for this format. For {@link #FIT_TO_IMAGE} the caller must provide the
@@ -40,6 +90,8 @@ public enum PageFormat {
    * @return {width, height} of the page in PDF points (1/72 in)
    */
   public float[] toPageSize(int imageWidth, int imageHeight) {
+    double[] mm = escaneaMm();
+    if (mm != null) return new float[] {(float) (mm[0] / 25.4 * 72), (float) (mm[1] / 25.4 * 72)};
     switch (this) {
       case US_LETTER:
         return new float[] {612f, 792f}; // 8.5 × 11 in @ 72 DPI
@@ -81,6 +133,13 @@ public enum PageFormat {
    */
   public int[] pixelsForDpi(int dpi) {
     float wInch, hInch;
+    double[] mm = escaneaMm();
+    if (mm != null) {
+      return new int[] {
+        Math.max(1, (int) Math.round(mm[0] / 25.4 * dpi)),
+        Math.max(1, (int) Math.round(mm[1] / 25.4 * dpi))
+      };
+    }
     switch (this) {
       case FIT_TO_IMAGE:
         return null; // no fixed-format constraint

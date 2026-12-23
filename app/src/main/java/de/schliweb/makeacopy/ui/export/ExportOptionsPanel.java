@@ -23,7 +23,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import de.schliweb.makeacopy.R;
 import de.schliweb.makeacopy.settings.SettingsCatalog;
+import de.schliweb.makeacopy.ui.crop.SizePreset;
 import de.schliweb.makeacopy.utils.export.PageFormat;
+import de.schliweb.makeacopy.utils.export.PaperOptions;
 import de.schliweb.makeacopy.utils.export.PdfQualityPreset;
 import de.schliweb.makeacopy.utils.image.DocumentCleanupMode;
 import de.schliweb.makeacopy.utils.infra.FeatureFlags;
@@ -90,6 +92,7 @@ public final class ExportOptionsPanel {
     cbIncludeOcr.setChecked(prefs.getBoolean("include_ocr", false));
     restoreRadioSelections(ctx, prefs);
     setupInboxMode(ctx);
+    setupPaper(ctx);
     showFormatGroups(formats, ExportPrefsHelper.isExportAsJpeg(ctx));
   }
 
@@ -115,6 +118,8 @@ public final class ExportOptionsPanel {
     if (pdfBwMode != null) editor.putString("pdf_bw_mode", pdfBwMode);
     else editor.remove("pdf_bw_mode");
     editor.apply();
+    PaperOptions.setManyPerPage(
+        ctx, checkedId(R.id.dialog_images_per_page_group) == R.id.dialog_radio_images_many);
 
     Bundle result = new Bundle();
     result.putBoolean(BUNDLE_INCLUDE_OCR, includeOcr);
@@ -213,6 +218,79 @@ public final class ExportOptionsPanel {
   private int checkedId(int groupId) {
     RadioGroup group = root.findViewById(groupId);
     return group.getCheckedRadioButtonId();
+  }
+
+  /** Escanea: images per page, and the custom paper size behind its radio button. */
+  private void setupPaper(Context ctx) {
+    check(
+        R.id.dialog_images_per_page_group,
+        PaperOptions.isManyPerPage(ctx)
+            ? R.id.dialog_radio_images_many
+            : R.id.dialog_radio_images_one);
+    TextView custom = root.findViewById(R.id.dialog_radio_page_custom);
+    if (custom == null) return;
+    updateCustomPaperLabel(ctx, custom);
+    custom.setOnClickListener(v -> showCustomPaperDialog(ctx, custom));
+  }
+
+  private static void updateCustomPaperLabel(Context ctx, TextView custom) {
+    double[] mm = PaperOptions.customPaperMm(ctx);
+    java.util.Locale locale = ctx.getResources().getConfiguration().getLocales().get(0);
+    String size =
+        SizePreset.formatMm(mm[0], locale) + " × " + SizePreset.formatMm(mm[1], locale) + " mm";
+    custom.setText(ctx.getString(R.string.page_format_custom_size, size));
+  }
+
+  /** Escanea: asks for the custom paper's width and height in millimetres. */
+  private static void showCustomPaperDialog(Context ctx, TextView custom) {
+    double[] mm = PaperOptions.customPaperMm(ctx);
+    java.util.Locale locale = ctx.getResources().getConfiguration().getLocales().get(0);
+    int pad = Math.round(20 * ctx.getResources().getDisplayMetrics().density);
+    android.widget.LinearLayout box = new android.widget.LinearLayout(ctx);
+    box.setOrientation(android.widget.LinearLayout.VERTICAL);
+    box.setPadding(pad, pad / 2, pad, 0);
+    android.widget.EditText w = mmField(ctx, R.string.size_custom_width, mm[0], locale);
+    android.widget.EditText h = mmField(ctx, R.string.size_custom_height, mm[1], locale);
+    box.addView(w);
+    box.addView(h);
+    androidx.appcompat.app.AlertDialog dialog =
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.page_format_custom_title)
+            .setView(box)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(
+                android.R.string.ok,
+                (d, which) -> {
+                  boolean ok =
+                      PaperOptions.setCustomPaperMm(
+                          ctx,
+                          SizePreset.parseMm(w.getText().toString()),
+                          SizePreset.parseMm(h.getText().toString()));
+                  if (!ok) {
+                    android.widget.Toast.makeText(
+                            ctx,
+                            R.string.page_format_custom_invalid,
+                            android.widget.Toast.LENGTH_LONG)
+                        .show();
+                  }
+                  updateCustomPaperLabel(ctx, custom);
+                })
+            .create();
+    dialog.setOnShowListener(
+        d ->
+            de.schliweb.makeacopy.utils.ui.DialogUtils.improveAlertDialogButtonContrastForNight(
+                dialog, ctx));
+    dialog.show();
+  }
+
+  private static android.widget.EditText mmField(
+      Context ctx, int hint, double value, java.util.Locale locale) {
+    android.widget.EditText et = new android.widget.EditText(ctx);
+    et.setHint(hint);
+    et.setInputType(
+        android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+    et.setText(SizePreset.formatMm(value, locale));
+    return et;
   }
 
   private void setupInboxMode(Context ctx) {
@@ -348,6 +426,9 @@ public final class ExportOptionsPanel {
     if (format == PageFormat.A4) return R.id.dialog_radio_page_a4;
     if (format == PageFormat.US_LETTER) return R.id.dialog_radio_page_letter;
     if (format == PageFormat.LEGAL) return R.id.dialog_radio_page_legal;
+    if (format == PageFormat.A5) return R.id.dialog_radio_page_a5;
+    if (format == PageFormat.A3) return R.id.dialog_radio_page_a3;
+    if (format == PageFormat.CUSTOM) return R.id.dialog_radio_page_custom;
     return View.NO_ID;
   }
 
@@ -355,6 +436,9 @@ public final class ExportOptionsPanel {
     if (radioId == R.id.dialog_radio_page_a4) return PageFormat.A4;
     if (radioId == R.id.dialog_radio_page_letter) return PageFormat.US_LETTER;
     if (radioId == R.id.dialog_radio_page_legal) return PageFormat.LEGAL;
+    if (radioId == R.id.dialog_radio_page_a5) return PageFormat.A5;
+    if (radioId == R.id.dialog_radio_page_a3) return PageFormat.A3;
+    if (radioId == R.id.dialog_radio_page_custom) return PageFormat.CUSTOM;
     return PageFormat.FIT_TO_IMAGE;
   }
 

@@ -161,10 +161,24 @@ final class PdfWriter {
    * #FONT_RESOURCE}).
    */
   void addPage(double width, double height, Image image, String content) throws IOException {
+    addPage(width, height, List.of(image), content);
+  }
+
+  /**
+   * Escanea: a page showing several images, named {@code /Im0}, {@code /Im1}, … in the content in
+   * the order given.
+   */
+  void addPage(double width, double height, List<Image> images, String content) throws IOException {
+    if (images.isEmpty()) throw new IllegalArgumentException("page without image");
     int n = next;
-    next += 3;
+    next += 2 + images.size();
     kids.add(n);
     String box = "[0 0 " + num(width) + " " + num(height) + "]";
+    StringBuilder xobjects = new StringBuilder();
+    for (int i = 0; i < images.size(); i++) {
+      if (i > 0) xobjects.append(' ');
+      xobjects.append("/Im").append(i).append(' ').append(n + 2 + i).append(" 0 R");
+    }
     obj(
         n,
         "<< /Type /Page /Parent "
@@ -173,9 +187,9 @@ final class PdfWriter {
             + box
             + " /CropBox "
             + box
-            + " /Resources << /XObject << /Im0 "
-            + (n + 2)
-            + " 0 R >> /Font << /"
+            + " /Resources << /XObject << "
+            + xobjects
+            + " >> /Font << /"
             + FONT_RESOURCE
             + " "
             + FONT
@@ -183,15 +197,18 @@ final class PdfWriter {
             + (n + 1)
             + " 0 R >>");
     stream(n + 1, "", content.getBytes(StandardCharsets.ISO_8859_1));
-    stream(
-        n + 2,
-        "/Type /XObject /Subtype /Image /Width "
-            + image.width
-            + " /Height "
-            + image.height
-            + " "
-            + image.dict,
-        image.data);
+    for (int i = 0; i < images.size(); i++) {
+      Image image = images.get(i);
+      stream(
+          n + 2 + i,
+          "/Type /XObject /Subtype /Image /Width "
+              + image.width
+              + " /Height "
+              + image.height
+              + " "
+              + image.dict,
+          image.data);
+    }
   }
 
   int pageCount() {
