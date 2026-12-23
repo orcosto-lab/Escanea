@@ -146,6 +146,11 @@ public final class ExportPrefsHelper {
     return getPrefs(context).getString("page_format", null);
   }
 
+  /** Escanea: saves the PDF paper size (the Export screen sets it as well as the options). */
+  public static void setPageFormat(Context context, PageFormat format) {
+    getPrefs(context).edit().putString("page_format", format.name()).apply();
+  }
+
   public static PageFormat resolvePageFormat(Context context) {
     return PageFormat.fromName(getPageFormatSaved(context), PageFormat.FIT_TO_IMAGE);
   }

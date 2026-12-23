@@ -214,6 +214,12 @@
     <string name="images_per_page_one">One per page</string>
     <string name="images_per_page_many">Several per page</string>
     <string name="images_per_page_hint">With several per page, images go one under the other, at their real size when they have one. "Fit to image" uses A4. PDF only.</string>
+    <string name="paper_short_fit">Fit</string>
+    <string name="paper_short_letter">Letter</string>
+    <string name="paper_short_legal">Legal</string>
+    <string name="paper_short_custom">Custom</string>
+    <string name="images_short_one">1/page</string>
+    <string name="images_short_many">Several/page</string>
     <string name="size_a2">A2</string>
     <string name="size_a1">A1</string>
     <string name="size_suggest_title">Suggested image size</string>

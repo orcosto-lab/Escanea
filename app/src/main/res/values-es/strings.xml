@@ -435,6 +435,12 @@
     <string name="images_per_page_one">Una por página</string>
     <string name="images_per_page_many">Varias por página</string>
     <string name="images_per_page_hint">Con varias por página, las imágenes van una debajo de otra, a su tamaño real si lo tienen. Con «Ajustar a imagen» se usa A4. Solo afecta al PDF.</string>
+    <string name="paper_short_fit">Ajustar</string>
+    <string name="paper_short_letter">Carta</string>
+    <string name="paper_short_legal">Legal</string>
+    <string name="paper_short_custom">Propia</string>
+    <string name="images_short_one">Una/pág.</string>
+    <string name="images_short_many">Varias/pág.</string>
     <string name="size_a2">A2</string>
     <string name="size_a1">A1</string>
     <string name="size_suggest_title">Tamaño sugerido de la imagen</string>

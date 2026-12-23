@@ -694,9 +694,15 @@ public class ExportFragment extends Fragment {
    * Inline export format selector (PDF | JPEG): mirrors the persisted preference and updates it
    * immediately so the Save button uses the visible selection.
    */
+  @Nullable private ExportPaperBar paperBar; // Escanea
+
   private void setupExportFormatToggle(boolean exportAsJpeg) {
     exportViewModel.setExportFormat(exportAsJpeg ? "JPEG" : "PDF");
     binding.exportFormatToggle.check(exportAsJpeg ? R.id.format_jpeg : R.id.format_pdf);
+    // Escanea: paper and images per page beside the format, for PDF
+    paperBar = new ExportPaperBar(binding.exportPaperSpinner, binding.exportImagesSpinner);
+    paperBar.bind(requireContext());
+    paperBar.setPdf(!exportAsJpeg);
     binding.exportFormatToggle.addOnButtonCheckedListener(
         (group, checkedId, isChecked) -> {
           if (!isChecked) return;
@@ -705,6 +711,7 @@ public class ExportFragment extends Fragment {
           if (c == null || ExportPrefsHelper.isExportAsJpeg(c) == jpegSelected) return;
           ExportPrefsHelper.setExportAsJpeg(c, jpegSelected);
           exportViewModel.setExportFormat(jpegSelected ? "JPEG" : "PDF");
+          if (paperBar != null) paperBar.setPdf(!jpegSelected); // Escanea
           renderPreviewFromCurrent();
         });
   }
@@ -1458,6 +1465,11 @@ public class ExportFragment extends Fragment {
               exportViewModel.setConvertToGrayscale(
                   "GRAYSCALE".equalsIgnoreCase(bundle.getString("pdf_bw_mode", null)));
               exportViewModel.setExportFormat(exportAsJpegSel ? "JPEG" : "PDF");
+              // Escanea: the options dialog may have changed the paper or images per page
+              if (paperBar != null && getContext() != null) {
+                paperBar.refresh(getContext());
+                paperBar.setPdf(!exportAsJpegSel);
+              }
               // Re-render preview to reflect grayscale/BW selections immediately
               renderPreviewFromCurrent();
               prepareCleanedPreviews(exportSessionViewModel.getPages().getValue());
